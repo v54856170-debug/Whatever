@@ -4,7 +4,7 @@ const [mode,out,...a]=process.argv.slice(2),W=process.env.W||1920,H=process.env.
 (async()=>{const srv=http.createServer((q,r)=>{const f=path.join(__dirname,path.normalize(q.url.split('?')[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
   r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':f.endsWith('.png')?'image/png':'text/html'});fs.createReadStream(f).pipe(r)});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const br=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await br.newPage();
- p.on('pageerror',e=>console.error('PAGE',e.message));p.on('console',m=>m.type()==='error'&&console.error(m.text()));
+ p.on('pageerror',e=>{console.error('PAGE',e.message);process.exit(1)});p.on('console',m=>m.type()==='error'&&console.error(m.text()));
  await p.goto(`http://127.0.0.1:${srv.address().port}/${process.env.PAGE||'index'}.html?r=1&skin=${process.env.SKIN||""}&w=${W}&h=${H}`);await p.waitForFunction(()=>window.ok,null,{timeout:60000});
  const g=async t=>Buffer.from(await p.evaluate(t=>{render(t);return document.getElementById('out').toDataURL('image/jpeg',.95).split(',')[1]},t),'base64');
  if(mode==='still'){fs.mkdirSync(out,{recursive:true});const s=Date.now();for(const t of a)fs.writeFileSync(`${out}/${(+t).toFixed(2).padStart(5,'0')}.jpg`,await g(+t));console.log((Date.now()-s)/a.length,'ms/frame')}

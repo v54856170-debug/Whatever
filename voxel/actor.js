@@ -34,7 +34,7 @@ export const quat=a=>new T.Quaternion().setFromEuler(new T.Euler(a[1],a[0],a[2],
 // colour pass (MSAA) + normal/depth pass -> thin light edge lines like the original's
 export class Post{
  constructor(gl,W,H,lw=1){this.gl=gl;const o={type:T.HalfFloatType,colorSpace:T.LinearSRGBColorSpace};this.C=new T.WebGLRenderTarget(W,H,{...o,samples:4});this.N=new T.WebGLRenderTarget(W,H,{...o,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
-  this.nm=new T.ShaderMaterial({vertexShader:'varying vec3 n;varying float d;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;d=-p.z;gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n;varying float d;void main(){gl_FragColor=vec4(normalize(n),d);}',side:T.FrontSide});
+  this.nm=new T.ShaderMaterial({vertexShader:'varying vec3 n;varying float d;void main(){vec4 w=vec4(position,1.);vec3 o=normal;\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;o=normalize(mat3(instanceMatrix)*o);\n#endif\nvec4 p=modelViewMatrix*w;n=normalMatrix*o;d=-p.z;gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n;varying float d;void main(){gl_FragColor=vec4(normalize(n),d);}',side:T.FrontSide});
   this.m=new T.ShaderMaterial({uniforms:{c:{value:this.C.texture},n:{value:this.N.texture},px:{value:new T.Vector2(lw/W,lw/H)},k:{value:1},gain:{value:1.5},add:{value:new T.Vector3(.03,.03,.03)},mode:{value:0},dk:{value:.012},expo:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:`varying vec2 u;uniform sampler2D c,n;uniform vec2 px;uniform float k,gain,dk,expo;uniform vec3 add;uniform int mode;
     vec3 s(vec3 x){x=clamp(x,0.,1.);return mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));}
