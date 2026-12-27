@@ -11,7 +11,7 @@ export const REST={at:[0,0,0,0],p:[0,0,0],T:[0,0,0],H:[0,0,0],n:[0,0,0],R:[-6.2,
 // ---------- timing. A key says when a pose LANDS. The body leaves early, dips the other way first, arrives on the beat, swings a little past and settles.
 // Every move is the answer of a damped spring to one smooth push, and moves are added up, so a new one can start before the last has finished and nothing ever jumps.
 const HS=.05,TABS=new Map(),bump=u=>u<=0||u>=1?0:16*u*u*(1-u)*(1-u);
-const STYLE={flow:{d:9,a:6,w:.1,per:15,z:.48},drift:{d:18,a:8,w:.06,per:18,z:.6},hit:{d:6.5,a:4.5,w:.07,per:8.5,z:.6},slam:{d:4.6,a:6.5,w:.12,per:7,z:.52},soft:{d:12,a:0,w:0,per:11,z:.85},move:{d:12,a:0,w:0,per:5,z:1},fall:{d:9,a:5,w:.1,per:6,z:.55}};
+const STYLE={calm:{d:8,a:0,w:0,per:10,z:.82},slow:{d:20,a:0,w:0,per:12,z:1},flow:{d:9,a:6,w:.1,per:15,z:.48},drift:{d:18,a:8,w:.06,per:18,z:.6},hit:{d:6.5,a:4.5,w:.07,per:8.5,z:.6},slam:{d:4.6,a:6.5,w:.12,per:7,z:.52},soft:{d:12,a:0,w:0,per:11,z:.85},move:{d:12,a:0,w:0,per:5,z:1},fall:{d:9,a:5,w:.1,per:6,z:.55}};
 function table(e,d,a,w,per,z){const id=[e,d,a,w,per,z].join();let t=TABS.get(id);if(t)return t;const go=x=>(e==='fall'?cl(x/d)**2.2:ss(x/d))-(a?w*bump((x+a*.7)/a):0),om=2*PI/per,x0=-a-1,n=floor((d+a+70)/HS),Y=new Float32Array(n);let y=0,v=0,hit=-1;
  for(let i=0;i<n;i++){const x=x0+i*HS;v+=(om*om*(go(x)-y)-2*z*om*v)*HS;y+=v*HS;Y[i]=y;if(hit<0&&y>.94)hit=x}t={Y,x0:x0-(e==='move'?0:hit),n};TABS.set(id,t);return t}
 const resp=(t,x)=>{const q=(x-t.x0)/HS;if(q<=0)return 0;if(q>=t.n-1)return 1;const i=floor(q);return t.Y[i]+(t.Y[i+1]-t.Y[i])*(q-i)};
