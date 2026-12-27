@@ -19,8 +19,9 @@ const BEAT=[24,39,54,69,84,99,114,129];
 function shotA(f){const s=D.A;setCam(at(s.cam,s,f),s.fov);let b=-1;BEAT.forEach((x,i)=>{if(f>=x)b=i});if(b<0)return;const P=at(s.ch,s,f);
  for(let c=0;c<4;c++){if(b<c)continue;const h=c===b%4;N[c].pose(P[c]).light(LI[(h?'A_hot':'A_dim')+c]).skin(h?skinB:skin,c===2?'tears':'none',h?1.95:2.6)}}
 // ---- B: over the shoulder; the partner is the hero's mirror image
-function shotB(f){const s=D.B,P=s.ch[0];setCam(at(s.cam,s,f),s.fov);HB.pose(P[0]).light(LI.B0).skin(skinB,'blood',1.85);PB.pose(P[1],0,0,key([[141,6],[147,5],[151,4],[155,3.1],[160,2.5],[165,1.3],[170,.4],[175,0]],f)).light(LI.B1).skin(skinB,'blood',1.6);
- for(let c=2;c<6;c++)(c===2||c===5?N[c]:NM[c-3>1?1:c-3]).pose(P[c]).light(LI['B'+c]).skin(skin,'none',2.4)}
+function shotB(f){const s=D.B,P=s.ch[0],Q=at(s.pair,s,f),c=at(s.cam,s,f);setCam(c,2*Math.atan(Math.tan(s.fov*Math.PI/360)*Math.exp(-c[6]))*180/Math.PI); // c[6]: the lens zooms in while the picture un-pixelates
+ HB.pose(Q[0]).light(LI.B0).skin(skinB,'blood',1.85);PB.pose(Q[1]).light(LI.B1).skin(skinB,'blood',1.6);
+ for(let c=2,m=0;c<P.length;c++){const far=P[c][1][2]<-20,l=c<6?c:far?4:c===10?2:5;(far?NM[m++]:N[c]).pose(P[c]).light(LI['B'+l]).skin(skin,'none',2.4)}}
 // ---- C: the two endless rows, fading into the dark on the left (measured per figure)
 const tab=key;
 const ROW=[{c:[.034,.0165,.012],k:[[-260,0],[-244,.03],[-214,.08],[-183,.13],[-153,.16],[-122,.21],[-92,.26],[-61,.34],[-31,.43],[31,.68],[61,.78],[122,1]]},{c:[.0215,.0112,.0195],k:[[-230,0],[-214,.03],[-184,.1],[-153,.16],[-123,.33],[-92,.68],[-31,1],[122,1]]}];
@@ -30,7 +31,7 @@ const KH=[[204,3.7],[207,2.56],[210,1.93],[213,1.5],[216,1.32],[219,1.19],[225,1
 function shotC(f){const s=D.C,P=at(s.ch,s,f),n=s.crowd.length/2;setCam(at(s.cam,s,f),s.fov);HB.pose(P[0]).light(LI.D0).skin(skinB,'blood',.6*key(KH,f));PB.pose(P[1]).light(LI.D1).skin(skinB,'blood',.45*key(KP,f));
  s.crowd.forEach((p,i)=>{const x=p[1][0],r=ROW[i<n?0:1],k=tab(r.k,x)*kc(i<n?0:1,f,x);N[i].pose(p).light({cube:[1.3,2.6,1.1,.8,.5,1.3].map(v=>r.c.map(c=>c*v)),pts:[]},k).skin(skin,'none',2.4)})}
 // ---- D: close on the reaching hands
-function shotD(f){const s=D.D,P=at(s.ch,s,f);setCam(at(s.cam,s,f),s.fov);HB.pose(P[0]).light(LI.D0).skin(skinB,'blood',1.65);PB.pose(P[1]).light(LI.D1).skin(skinB,'blood',1.6);N[0].pose(P[2]).light(LI.D2).skin(skin,'none',2.3)}
+function shotD(f){const s=D.D,P=at(s.ch,s,f);setCam(at(s.cam,s,f),s.fov);HB.pose(P[0]).light(LI.D0).skin(skinB,'blood',1.65);PB.pose(P[1]).light(LI.D1).skin(skinB,'blood',1.6);N[0].pose(P[2]).light(LI.D2).skin(skin,'none',2.3);NM[1].pose(at(s.more[2],s,f)).light(LI.B4).skin(skin,'none',2.4);NM[0].pose(at(s.more[0],s,f)).light(LI.B4).skin(skin,'none',2.4);N[1].pose(s.more[1]).light(LI.B5).skin(skin,'none',2.4)}
 for(const k of['E_up','E_hang'])LI[k].pts.forEach(p=>{const w=p[1]<=4?[1.25,.92,.58]:[1,.9,.8];w.forEach((v,i)=>p[3+i]*=v)}); // the belly light is orange; the original's is blown out in the middle
 // ---- E: hands come up, the drop, the crouch
 const Q0=new T.Quaternion(),V0=new T.Vector3();
