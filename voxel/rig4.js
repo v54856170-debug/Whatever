@@ -11,7 +11,7 @@ export const REST={at:[0,0,0,0],p:[0,0,0],T:[0,0,0],H:[0,0,0],n:[0,0,0],R:[-6.2,
 // ---------- timing. A key says when a pose LANDS. The body leaves early, dips the other way first, arrives on the beat, swings a little past and settles.
 // Every move is the answer of a damped spring to one smooth push, and moves are added up, so a new one can start before the last has finished and nothing ever jumps.
 const HS=.05,TABS=new Map(),bump=u=>u<=0||u>=1?0:16*u*u*(1-u)*(1-u);
-const STYLE={hit:{d:6.5,a:4.5,w:.07,per:8.5,z:.6},slam:{d:4.6,a:6.5,w:.12,per:7,z:.52},soft:{d:12,a:0,w:0,per:11,z:.85},move:{d:12,a:0,w:0,per:5,z:1},fall:{d:9,a:5,w:.1,per:6,z:.55}};
+const STYLE={flow:{d:9,a:6,w:.1,per:15,z:.48},drift:{d:18,a:8,w:.06,per:18,z:.6},hit:{d:6.5,a:4.5,w:.07,per:8.5,z:.6},slam:{d:4.6,a:6.5,w:.12,per:7,z:.52},soft:{d:12,a:0,w:0,per:11,z:.85},move:{d:12,a:0,w:0,per:5,z:1},fall:{d:9,a:5,w:.1,per:6,z:.55}};
 function table(e,d,a,w,per,z){const id=[e,d,a,w,per,z].join();let t=TABS.get(id);if(t)return t;const go=x=>(e==='fall'?cl(x/d)**2.2:ss(x/d))-(a?w*bump((x+a*.7)/a):0),om=2*PI/per,x0=-a-1,n=floor((d+a+70)/HS),Y=new Float32Array(n);let y=0,v=0,hit=-1;
  for(let i=0;i<n;i++){const x=x0+i*HS;v+=(om*om*(go(x)-y)-2*z*om*v)*HS;y+=v*HS;Y[i]=y;if(hit<0&&y>.94)hit=x}t={Y,x0:x0-(e==='move'?0:hit),n};TABS.set(id,t);return t}
 const resp=(t,x)=>{const q=(x-t.x0)/HS;if(q<=0)return 0;if(q>=t.n-1)return 1;const i=floor(q);return t.Y[i]+(t.Y[i+1]-t.Y[i])*(q-i)};
@@ -20,8 +20,9 @@ const PART={at:[0,1,9],p:[-.6,1,0],T:[0,1,0],H:[1.3,1.25,-.08],n:[1,1.2,0],R:[.9
 // arms are kept as angles round the shoulder (0 down, -90 forward, -180 up), so they always travel in an arc and go overhead by the front
 const enc=(h,off,s)=>{const d=[h[0]-s*5.5-off[0],h[1]-7.7-off[1],h[2]-off[2]],n=hypot(...d)||1;let p=atan2(-d[2],-d[1]);if(p>1.75)p-=2*PI;return[p,asin(cl(d[0]/n,-1,1)),n,h[3]]};
 // keys: [frame, pose changes, {e:'hit'|'soft'|'slam'|'fall' (land on the frame) | 'move' (start on it), d,a,w: length, wind-up frames and size, h: drift during the hold}]
-export function track(keys){let cur=REST,last=null;const K=keys.map(([f,p,o={}])=>{cur={...cur,...p};const v={...cur,R:enc(cur.R,cur.r,-1),L:enc(cur.L,cur.l,1),at:[...cur.at]};if(last)while(v.at[3]-last>180)v.at[3]-=360;if(last)while(v.at[3]-last<-180)v.at[3]+=360;last=v.at[3];return{f,v,o:{e:'hit',h:.05,...STYLE[o.e||'hit'],...o}}});
- const M={};for(const k in REST){const[lag,loose,ring]=PART[k];M[k]=[];for(let i=1;i<K.length;i++){const D=K[i].v[k].map((x,j)=>x-K[i-1].v[k][j]);if(!D.some(x=>abs(x)>1e-6))continue;const o=K[i].o;M[k].push({f:K[i].f+lag,D,h:ring>1||k==='tr'?0:o.h,t:table(o.e,o.d,ring>1?0:o.a,ring>1?0:o.w,o.per*loose,cl(o.z+ring,.3,1)),hop:k==='fR'||k==='fL'?min(2.6,hypot(D[0],D[2])*.5):0})}}
+// loose: how far head and arms trail behind the body
+export function track(keys,loose=1){let cur=REST,last=null;const K=keys.map(([f,p,o={}])=>{cur={...cur,...p};const v={...cur,R:enc(cur.R,cur.r,-1),L:enc(cur.L,cur.l,1),at:[...cur.at]};if(last)while(v.at[3]-last>180)v.at[3]-=360;if(last)while(v.at[3]-last<-180)v.at[3]+=360;last=v.at[3];return{f,v,o:{e:'hit',h:.05,...STYLE[o.e||'hit'],...o}}});
+ const M={};for(const k in REST){const[lag,soft,ring]=PART[k];M[k]=[];for(let i=1;i<K.length;i++){const D=K[i].v[k].map((x,j)=>x-K[i-1].v[k][j]);if(!D.some(x=>abs(x)>1e-6))continue;const o=K[i].o;M[k].push({f:K[i].f+lag*loose,D,h:ring>1||k==='tr'?0:o.h,t:table(o.e,o.d,ring>1?0:o.a,ring>1?0:o.w,o.per*soft,cl(o.z+ring,.3,1)),hop:k==='fR'||k==='fL'?min(2.6,hypot(D[0],D[2])*.5):0})}}
  return f=>{const o={};for(const k in REST){const v=[...K[0].v[k]];for(const m of M[k]){const x=f-m.f,r=resp(m.t,x);if(!r)continue;const q=r+(x>0?m.h*x/18*exp(1-x/18)*(1-exp(-x/3)):0);for(let j=0;j<v.length;j++)v[j]+=m.D[j]*q;if(m.hop)v[1]+=m.hop*max(0,4*r*(1-r))}o[k]=v}
   for(const[k,r,s]of[['R','r',-1],['L','l',1]]){const[p,a,n,t]=o[k],c=cos(a);o[k]=[s*5.5+o[r][0]+sin(a)*n,7.7+o[r][1]-c*cos(p)*n,o[r][2]-c*sin(p)*n,t]}return o}}
 export const blendPose=(a,b,p)=>{const o={};for(const k in REST)o[k]=a[k].map((v,i)=>lerp(v,b[k][i],p));return o};
