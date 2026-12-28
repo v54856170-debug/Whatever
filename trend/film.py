@@ -44,12 +44,18 @@ def popup(name):
 def shade(c,room):
     """light on the character like in the room: warm from the window side, a little violet on the other"""
     g=np.linspace(0,1,W,dtype=np.float32)[None,:,None];g=g if room=='back' else 1-g;c=c.copy();k=(np.array([1.0,.95,1.0])*(1-g)*.96+np.array([1.06,1.02,.97])*g).astype(np.float32);c[...,:3]=np.minimum(c[...,:3]*k,c[...,3:]);return c
+def red(b,c,who,u):
+    """the glitch after the line: the room and the text box in red, the character close in front of it in black and magenta, more of it sinks into the black with every picture"""
+    z=1.42+.05*u;A=np.array([[z,0,W*(.47-.50*z)],[0,z,H*(.50-.36*z)+H*.03*u]],np.float32);c=cv2.warpAffine(c,A,(W,H),flags=cv2.INTER_LINEAR);b=b.copy();over(b,boxes(PL.CAST[who]));lum=lambda a:a[...,:3]@np.array([.30,.59,.11],np.float32)/255
+    yy,xx=np.mgrid[0:H,0:W].astype(np.float32);g=cv2.remap(lum(b).astype(np.float32),xx+26*U*u*np.sin(yy/(31*U)+7*u)*(xx/W)**2,yy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);v=((g-.24-.22*u)/.50).clip(0,1);o=np.zeros((H,W,3),np.float32);o[...,0]=255*v;o[...,2]=255*((g-.93)/.05).clip(0,1)
+    al=c[...,3:]/255;L=lum(c)/np.maximum(al[...,0],.02);hot=c[...,0]-np.maximum(c[...,1],c[...,2])>70;th=.62+.31*u;p=np.zeros_like(o);p[L>.26+.26*u]=(74,0,0);p[L>th]=(255,0,255);p[hot]=(255,16,8);p[(L<.13)]=(0,0,0);return o*(1-al)+p*al
 def frame(i):
     t=i/PL.FPS;k,s=PL.scene(t)
     if t<PL.SC[0][2]:return rd(f'{WK}/title/{i:04d}.png')[...,[2,1,0]].astype(np.float32)
     if t>=PL.FADE[1]:return np.zeros((H,W,3),np.float32)
-    who,room,a,e,*_=s;R=get(room,lambda:rd(f'{WK}/bg/{room}.png')[...,[2,1,0]].astype(np.float32));sp=(27 if k<3 else 39)*U;zz=1+.055*out3((t-47.45)/.35) if 47.45<=t<49.05 else 1.;x=8+sp*(t-a);y=(R.shape[0]-H)/2;M=np.array([[1/zz,0,x+W/2*(1-1/zz)],[0,1/zz,y+H*.4*(1-1/zz)]],np.float32);b=cv2.warpAffine(R,M,(W,H),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
+    who,room,a,e,*_=s;R=get(room,lambda:rd(f'{WK}/bg/{room}.png')[...,[2,1,0]].astype(np.float32));sp=(27 if k<3 else 39)*U;zz=1+.055*out3((t-PL.HIT)/.30) if PL.HIT<=t<PL.RED[1] else 1.;x=8+sp*(t-a);y=(R.shape[0]-H)/2;M=np.array([[1/zz,0,x+W/2*(1-1/zz)],[0,1/zz,y+H*.4*(1-1/zz)]],np.float32);b=cv2.warpAffine(R,M,(W,H),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
     c=rgba(f'{WK}/char/{i:04d}.png')
+    if PL.RED[0]<=t<PL.RED[1]:return red(b,c,who,(t-PL.RED[0])/(PL.RED[1]-PL.RED[0]))
     if c.shape[1]!=W:c=cv2.resize(c,(W,H),interpolation=cv2.INTER_CUBIC).clip(0,255)
     if zz!=1:c=cv2.warpAffine(c,np.array([[1/zz,0,W/2*(1-1/zz)],[0,1/zz,H*.4*(1-1/zz)]],np.float32),(W,H),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP)
     c=shade(c,room);sh=cv2.GaussianBlur(cv2.resize(c[...,3],None,fx=.25,fy=.25,interpolation=cv2.INTER_AREA),(0,0),9);sh=cv2.resize(sh,(W,H));b*=1-(sh[...,None]/255)*.24
@@ -58,7 +64,7 @@ def frame(i):
     b=tone(glow((b/255).clip(0,1),.30))*255;b=b.astype(np.float32);over(b,get(('box',who),lambda:boxes(PL.CAST[who])))
     aa=((t*1.6)%1);ax=918*U+3*U*math.sin(aa*2*math.pi);q=round(3*U);yy=681*U
     for r in range(4):cv2.rectangle(b,(int(ax+r*q),int(yy-(3-r)*q)),(int(ax+(r+1)*q)-1,int(yy+(4-r)*q)-1),(255,255,255),-1)
-    ph=2*math.pi*(t-a)/1.8;hn=PL.head_name(who,PL.eyes(t));st=get(hn,lambda:sticker(f'{WK}/heads/{hn}.png',190*U));up=max(0,math.sin(ph-.6));sq=math.sin(2*ph-1.2)*.012;stick(b,st,(818+3*math.sin(ph))*U,(662-9*up)*U,3.4*math.sin(ph-.3),1+sq,1-sq)
+    ph=2*math.pi*(t-a)/1.8;hn=PL.head_name(who,PL.eyes(t));st=get(hn,lambda:sticker(f'{WK}/heads/{hn}.png',190*U));up=.45*max(0,math.sin(ph-.6))+.75*PL.beat(t,.07,.10);sq=math.sin(2*ph-1.2)*.012;stick(b,st,(818+3*math.sin(ph))*U,(662-9*up)*U,3.4*math.sin(ph-.3),1+sq,1-sq)
     if k==4:
         for tp,x,y in PL.POP:
             if t>=tp:

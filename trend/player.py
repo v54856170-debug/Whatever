@@ -1,5 +1,6 @@
 """Blender: a Minecraft player with a skin, bending elbows and a 3D second layer, on a see-through background.
 python player.py scene K OUTDIR first last step W H samples     (picture i is i/24 s of the video)
+   env ROWS=.47: only the part of the picture above that height
 python player.py heads  OUTDIR W H samples [part/parts]         everybody's head for the text box, once per expression"""
 import bpy,sys,os,math,json;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import numpy as np,play as PL,skins as SK
 from mathutils import Matrix,Vector,Euler
@@ -58,8 +59,9 @@ def eyes(who,O,e):
     V=[];F=[];M=[]
     def poly(p,y,c):i=len(V);V.extend((x,-4-y,z) for x,z in p);F.append(tuple(range(i,i+len(p))));M.append(c)
     rc=lambda x0,x1,z0,z1,y,c:poly([(x0,z0),(x1,z0),(x1,z1),(x0,z1)],y,c) if x1-x0>.01 and z1-z0>.01 else None
+    e0=e
     for q in C:
-        x,y,w,h=q['at'];x0,x1,zt,zb=x-12.,x-12.+w,16.-y,16.-y-h;xc=(x0+x1)/2;side=1 if xc>0 else -1;up=.34*e['wide'];H=zt+up-zb
+        x,y,w,h=q['at'];x0,x1,zt,zb=x-12.,x-12.+w,16.-y,16.-y-h;xc=(x0+x1)/2;side=1 if xc>0 else -1;k=e0['wink'] if side>0 else 0;e={n:v*(1-k)+PL.HAPPY[n]*k for n,v in e0.items()} if k else e0;up=.34*e['wide'];H=zt+up-zb
         for i,row in enumerate(q['white']):          # the white, row by row like on the skin
             rc(x0,x1,zt-i-1,zt-i+(up if i==0 else 0),.012,tuple(np.array(row)+(np.array([246,240,240])-row)*(.75*e['wide'] if q.get('bright',1) else 0)))
         ov=q.get('over',0);ix,iw=q['iris']-12.,1.;ir=q['colour'];n=len(ir);t0=zt;k=e['size'];cx,cz=ix+iw/2+e['lx']*q.get('go',1.),t0-n/2+e['ly']+up*.4
@@ -109,7 +111,7 @@ if os.environ.get('TH'):r.threads_mode='FIXED';r.threads=int(os.environ['TH'])
 def aim(loc,to,lens):co.location=loc;co.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler();cam.lens=lens
 if not SMALL:
     K=int(sys.argv[2]);out=sys.argv[3];a,b,st,W,H,sp=[int(v) for v in sys.argv[4:10]];who=os.environ.get('WHO') or PL.CAST[PL.SC[K][0]];O=build(who);lights(PL.SC[K][1]);r.resolution_x,r.resolution_y=W,H;cy.samples=sp;os.makedirs(out,exist_ok=True)
-    r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=.10,.90,0,1
+    r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=.10,.90,float(os.environ.get('ROWS',0)),1
     aim((0,-96,26.5),(0,0,20.6),76)
     for i in range(a,b+1,st):
         fp=f'{os.path.abspath(out)}/{i:04d}.png'
