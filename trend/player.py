@@ -35,7 +35,8 @@ def build(who,pf=''):
                     for a in range(4):   # the rim, only where the neighbour is empty
                         b=(a+1)%4;ni,nj=[(i,j+1),(i+1,j),(i,j-1),(i-1,j)][a]
                         if 0<=ni<W_ and 0<=nj<H_ and al[ov+sv+nj,ou+su+ni]:continue
-                        quad([tuple(inn[a]),tuple(inn[b]),tuple(q[b]),tuple(q[a])],cu)
+                        e=[dn,r,-dn,-r][a]*(0 if 0<=ni<W_ and 0<=nj<H_ else -.012)      # at the edge of the box: a hair inwards, or it lies in the same plane as the next side
+                        quad([tuple(z+e) for z in(inn[a],inn[b],q[b],q[a])],cu)
         me=bpy.data.meshes.new(k);me.from_pydata(V,[],Fc);me.uv_layers.new(name='UV').data.foreach_set('uv',np.array(UV,np.float32).ravel());me.materials.append(m);o=bpy.data.objects.new(pf+who+' '+k,me);sc.collection.objects.link(o);O[k]=o;REST[o.name]=np.array(V,np.float64)
     return O
 def bend(o,th):
