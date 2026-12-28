@@ -1,6 +1,6 @@
 """Skins of the four and their eyes (nobody has a mouth, everything is said with the eyes).  cast.json, in pixels of the skin picture: file, slim, layer (thickness of the second layer),
 flat (half see-through pixels are painted on instead of raised), bare (no second layer on shirt, sleeves and trousers),
-eyes: at [x,y,w,h], side (column that shows the white) or white (its colour), iris (column), lid (upper, lower), lash"""
+clear: where the painted eyes were and the skin colour that goes there, eyes: the movable eyes (see player.py)"""
 import os,json,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));CF=json.load(open(HERE+'/cast.json'));_c={}
 def read(p,flat=False,bare=False):
@@ -36,9 +36,7 @@ def skin(who):
     if who not in _c:a=read(CF[who]['file'],CF[who].get('flat',False),CF[who].get('bare',False));_c[who]=(close(a,CF[who]['slim']) if CF[who].get('bare') else a,CF[who]['slim'])
     return _c[who]
 def face(who):
-    """the skin with the eyes taken out (player.py puts them back as movable pieces), and the colours of those eyes: white and iris row by row, as painted on the skin"""
-    a=skin(who)[0].copy();out=[]
-    for q in CF[who].get('eyes') or []:
-        x,y,w,h=q['at'];ix=q['iris'];W=[tuple(int(v) for v in(q['white'][j] if 'white' in q else a[y+j,q['side'],:3])) for j in range(h)];I=[tuple(int(v) for v in a[y+j,ix,:3]) for j in range(h)];out.append(dict(q,white=W,colour=I))
-    for q in out:x,y,w,h=q['at'];a[y:y+h,x:x+w,:3]=np.array(q['white'],np.uint8)[:,None]
-    return a,out
+    """the skin with the eyes taken out: player.py puts them on as movable pieces"""
+    a=skin(who)[0].copy()
+    for x,y,w,h,c in CF[who].get('clear',[]):a[y:y+h,x:x+w,:3]=c
+    return a,CF[who].get('eyes',[])
