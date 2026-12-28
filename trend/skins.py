@@ -10,6 +10,9 @@ def read(p):
             for x,y,w_,h_,tx in((4,0,4,4,4),(8,0,4,4,8),(0,4,4,12,8),(4,4,4,12,4),(8,4,4,12,0),(12,4,4,12,12)):b[dy+y:dy+y+h_,dx+tx:dx+tx+w_]=a[sy+y:sy+y+h_,sx+x:sx+x+w_][:,::-1]
         a=b
     if a.shape[0]==128:a=a[::2,::2]
+    # half see-through pixels of the second layer show the skin below, like in the game; very faint ones only tint it
+    for (y,x,h_,w_),(dy,dx) in(((0,32,16,32),(0,-32)),((32,0,16,56),(-16,0)),((48,0,16,16),(0,16)),((48,48,16,16),(0,-16))):
+        o=a[y:y+h_,x:x+w_].astype(float);u=a[y+dy:y+dy+h_,x+dx:x+dx+w_].astype(float);k=o[...,3:]/255;mix=o[...,:3]*k+u[...,:3]*(1-k);half=(o[...,3]>0)&(o[...,3]<255);faint=half&(o[...,3]<100);o[half,:3]=mix[half];u[faint,:3]=mix[faint];o[...,3]=np.where(o[...,3]>=100,255,0);a[y:y+h_,x:x+w_]=o.round();a[y+dy:y+dy+h_,x+dx:x+dx+w_]=u.round()
     a[:16,:32,3]=np.where(a[:16,:32,3]>0,255,0);return a
 def skin(who):
     if who not in _c:_c[who]=(read(CF[who]['file']),CF[who]['slim'])
