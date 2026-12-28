@@ -2,7 +2,7 @@
 python player.py scene K OUTDIR first last step W H samples     (picture i is i/24 s of the video)
    env ROWS=.47: only the part of the picture above that height
 python player.py heads  OUTDIR W H samples                      everybody's head for the text box"""
-import bpy,sys,os,math,json;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import numpy as np,play as PL,skins as SK
+import bpy,sys,os,math,json;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import numpy as np,play as PL,skins as SK,uniform as UF
 from mathutils import Matrix,Vector,Euler
 D=math.radians;SMALL=sys.argv[1]=='heads'
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
@@ -21,9 +21,8 @@ def build(who,pf=''):
         V=[];Fc=[];UV=[];cx=PIV[k][0]*(1 if not(k in('ra','la') and slim) else 5.0/5);lo=0 if k in('head','body') else -10 if k in('ra','la') else -12;x0=-w/2+(0 if k not in('ra','la') else (.0));base=(x0,-d/2,lo)
         def quad(p,q):i=len(V);V.extend(p);Fc.append((i,i+1,i+2,i+3));UV.extend(q)
         # each side: start corner, step to the right, step down, outwards; where it is on the skin; size
-        up=3 if k in('rl','ll') else 0;h-=up;X0,X1,Y0,Y1,Z0,Z1=x0,x0+w,-d/2,d/2,lo,lo+h                    # the legs start under the skirt
+        X0,X1,Y0,Y1,Z0,Z1=x0,x0+w,-d/2,d/2,lo,lo+h
         S=[((X0,Y0,Z1),(1,0,0),(0,0,-1),(0,-1,0),d,d,w,h),((X0,Y1,Z1),(0,-1,0),(0,0,-1),(-1,0,0),0,d,d,h),((X1,Y0,Z1),(0,1,0),(0,0,-1),(1,0,0),d+w,d,d,h),((X1,Y1,Z1),(-1,0,0),(0,0,-1),(0,1,0),2*d+w,d,w,h),((X0,Y1,Z1),(1,0,0),(0,-1,0),(0,0,1),d,0,w,d),((X0,Y1,Z0),(1,0,0),(0,-1,0),(0,0,-1),d+w,0,w,d)]
-        S=[(*q[:5],q[5]+(up if q[5]==d else 0),*q[6:]) for q in S]
         for (c,r,dn,o,su,sv,W_,H_) in S:
             c,r,dn,o=[np.array(q,float) for q in(c,r,dn,o)];t=lambda a,b:(a/64,1-b/64);cut=[0,H_] if k not in('ra','la') or H_!=12 else [0,3,4,4.5,5,5.5,6,6.5,7,7.5,8,9,12]     # the arms get rings around the elbow
             for j0,j1 in zip(cut,cut[1:]):p=[c+dn*j1,c+dn*j1+r*W_,c+dn*j0+r*W_,c+dn*j0];quad([tuple(q) for q in p],[t(u+su,v+sv+j1),t(u+su+W_,v+sv+j1),t(u+su+W_,v+sv+j0),t(u+su,v+sv+j0)])
@@ -39,6 +38,23 @@ def build(who,pf=''):
                         if 0<=ni<W_ and 0<=nj<H_ and al[ov+sv+nj,ou+su+ni]:continue
                         e=[dn,r,-dn,-r][a]*(0 if 0<=ni<W_ and 0<=nj<H_ else -.012)      # at the edge of the box: a hair inwards, or it lies in the same plane as the next side
                         quad([tuple(z+e) for z in(inn[a],inn[b],q[b],q[a])],cu)
+        # the skirt: the painted pixels stand out a little more in every row, so it gets wider towards the hem; the folds lie deeper than the pleats
+        if k in('rl','ll'):                                                    # its first row is painted on the body, but it moves with the legs: so it never comes apart
+            for (c,r,dn,o,su,sv,W_,H_),side in zip(S[:4],(1,0,2,3)):
+                if (k,side) in(('rl',2),('ll',0)):continue
+                c,r,dn,o=[np.array(q,float) for q in(c,r,dn,o)];rows=range(-1,UF.LONG);last=UF.LONG-1;bu,bv=PART['body'][0];bu+=[0,4+4*(k=='ll'),12,16+4*(k=='rl')][side]
+                def out(z,deep):
+                    g=.40-.14*z[2]*(1 if z[2]<0 else 2);z=z.copy();n=np.abs(o)>.5
+                    for a in(0,1):
+                        lo_,hi_=((X0,X1),(Y0,Y1))[a];m_=X1 if (a==0 and k=='rl') else X0 if (a==0 and k=='ll') else (lo_+hi_)/2;e=max(hi_-m_,m_-lo_);z[a]=m_+(z[a]-m_)*(1+(g*(.45 if deep and n[a] else 1))/e)
+                    return z
+                for i in range(W_):
+                    f=UF.fold(k,side,i)
+                    for j in rows:
+                        p=[c+r*(i+a)+dn*(j+b) for a,b in((0,1),(1,1),(1,0),(0,0))];q=[out(z,f) for z in p];cu=[((u+su+i+.5)/64,1-(v+sv+j+.5)/64) if j>=0 else ((bu+i+.5)/64,1-(bv+15.5)/64)]*4;quad([tuple(z) for z in q],cu)
+                        for a in range(4):
+                            b=(a+1)%4;ni=i+(a==1)-(a==3);edge=(j==last) if a==0 else (j==rows[0]) if a==2 else (0<=ni<W_ and UF.fold(k,side,ni)!=f)
+                            if edge:quad([tuple(z) for z in(p[a],p[b],q[b],q[a])],cu)
         me=bpy.data.meshes.new(k);me.from_pydata(V,[],Fc);me.uv_layers.new(name='UV').data.foreach_set('uv',np.array(UV,np.float32).ravel());me.materials.append(m);o=bpy.data.objects.new(pf+who+' '+k,me);sc.collection.objects.link(o);O[k]=o;REST[o.name]=np.array(V,np.float64)
     return O
 def bend(o,th):
@@ -101,41 +117,6 @@ def eyes(who,O,e):
     for m in cs:me.materials.append(m)
     if F:me.polygons.foreach_set('material_index',np.array(ix_,np.int32))
     o.data=me;bpy.data.meshes.remove(old);o.matrix_world=O['head'].matrix_world
-# ---------- the skirt: blocky, four flat sides that get wider towards the hem, the pleats are stripes of pixels; short and flared like the ones of the game
-NX,NY=12,6;LEVEL=[(14.02,4.14,2.14,1.),(12.9,4.54,2.54,.78),(11.8,4.94,2.94,.50),(10.7,5.36,3.36,.24),(9.6,5.78,3.78,.06),(8.6,6.16,4.16,0.)]      # height, half width, half depth, how much it follows the body instead of the hips
-COL=[(0,i) for i in range(NX)]+[(1,i) for i in range(NY)]+[(2,i) for i in range(NX)]+[(3,i) for i in range(NY)]
-def skirt(who):
-    TONE=[(80,120,200),(62,98,178),(40,66,132)];ROW=[.93,1.0,1.03,1.0,.80];F=[];M=[]
-    for c,(side,i) in enumerate(COL):
-        for l in range(len(LEVEL)-1):a=c*2*len(LEVEL)+l*2;F.append((a+2,a+3,a+1,a));M.append(tuple(int(v*ROW[l]*(1+.03*((c*7+l*5)%3-1))) for v in TONE[(i+(side%2))%3]))
-    me=bpy.data.meshes.new('skirt');me.from_pydata([(0,0,0)]*(len(COL)*2*len(LEVEL)),[],F);cs=[]
-    for c in M:
-        if paint(c) not in cs:cs.append(paint(c))
-    for m in cs:me.materials.append(m)
-    me.polygons.foreach_set('material_index',np.array([cs.index(paint(c)) for c in M],np.int32));o=bpy.data.objects.new(who+' skirt',me);sc.collection.objects.link(o);return o
-def drape(o,T,H,sw):
-    """T: the body, H: the hips, sw: how far the hem swings (sideways, to the front)"""
-    T,H=np.array(T),np.array(H);V=[]
-    for side,i in COL:
-        n=NX if side%2==0 else NY
-        for z,rx,ry,f in LEVEL:
-            for e in(0,1):
-                u=(i+e)/n*2-1;x,y=[(u*rx,-ry),(rx,u*ry),(-u*rx,ry),(-rx,-u*ry)][side];w=max(0,14-z)/5.4;P=np.array([x+sw[0]*w,y-sw[1]*w,z-12.,1]);V.append((f*(T@P)+(1-f)*(H@P))[:3])
-    o.data.vertices.foreach_set('co',np.array(V,np.float32).ravel());o.data.update()
-def bow(who):
-    """the ribbon on the chest: two loops, the knot, two ends (in pixels of the body, x from the middle, z from the hips)"""
-    V=[];F=[];M=[]
-    def block(x,z,w,h,ang,y,d,c,taper=1.):
-        q=math.radians(ang);p=[(x+a*w/2*math.cos(q)-b*h/2*(taper if a*x<0 else 1)*math.sin(q),z+a*w/2*math.sin(q)+b*h/2*(taper if a*x<0 else 1)*math.cos(q)) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))];i=len(V);V.extend([(a,-2-y-d,b) for a,b in p]+[(a,-2-y,b) for a,b in p]);F.append((i,i+1,i+2,i+3));M.append(c)
-        for k in range(4):F.append((i+(k+1)%4,i+k,i+4+k,i+4+(k+1)%4));M.append(tuple(int(v*.8) for v in c))
-    R,L,D_=(168,38,54),(196,60,74),(112,22,38)
-    for g in(-1,1):
-        block(g*.62,8.55,.46,2.5,g*15,.05,.14,R);block(g*1.18,9.95,1.75,1.15,g*13,.12,.22,L if g<0 else R,.45);block(g*1.42,10.0,.80,.42,g*13,.36,.01,D_,.6)
-    block(0,9.85,.66,.72,0,.16,.32,R);me=bpy.data.meshes.new('bow');me.from_pydata(V,[],F);cs=[]
-    for c in M:
-        if paint(c) not in cs:cs.append(paint(c))
-    for m in cs:me.materials.append(m)
-    me.polygons.foreach_set('material_index',np.array([cs.index(paint(c)) for c in M],np.int32));o=bpy.data.objects.new(who+' bow',me);sc.collection.objects.link(o);return o
 def extras(who):
     """what the girls of the game wear in their hair: lumpain is Natsuki, octoxxxy Sayori, minimummin9497 Monika, ALICEGAMERPRO27 Yuri (in pixels of the head: x to the right of the picture, y to the back, z up from the chin)"""
     V=[];F=[];M=[]
@@ -178,10 +159,8 @@ def place(O,p,at=(0,0,0),yaw=0,big=1.,legs=((0,0),(0,0)),sz=1.):
     for k,g in(('ra',-1),('la',1)):
         U,F,mv=[np.array([v[0]*g,-v[1],v[2]],float) for v in p[k]];U/=np.linalg.norm(U);F/=np.linalg.norm(F);th=math.acos(float(np.clip(U@F,-1,1)));B=F-(F@U)*U+.04*(np.array([0,-1,0])-(-U[1])*U);B/=np.linalg.norm(B);Zv=-U;Y=-B;Xv=np.cross(Y,Zv)
         bend(O[k],th);R=Matrix(np.stack([Xv,Y,Zv],1).tolist()).to_4x4();O[k].matrix_world=T@Matrix.Translation((g*(6 if not SLIM[O[k].name.split()[-2]] else 5.5)+mv[0],mv[1],10+mv[2]))@R
-    if 'bow' in O:O['bow'].matrix_world=T
     if 'acc' in O:O['acc'].matrix_world=O['head'].matrix_world
-    if 'skirt' in O:drape(O['skirt'],T,M0@Matrix.Translation((ox*.55,-oy*.55,12+oz*.3)),p.get('skirt',(0,0)))
-    for k,(f,s),g in(('rl',legs[0],-1),('ll',legs[1],1)):O[k].matrix_world=M0@Matrix.Translation((g*1.98+ox*.4,-oy*.4,12))@Matrix.Rotation(D(-g*s),4,'Y')@Matrix.Rotation(D(-f),4,'X')
+    for k,(f,s),g in(('rl',legs[0],-1),('ll',legs[1],1)):O[k].matrix_world=M0@Matrix.Translation((ox*.9,-oy*.9,12+oz*.5))@Matrix.Rotation(D(tw*.6),4,'Z')@Matrix.Rotation(D(ts*.5),4,'Y')@Matrix.Translation((g*2,0,0))@Matrix.Rotation(D(-g*s),4,'Y')@Matrix.Rotation(D(-f),4,'X')
 SLIM={w:SK.skin(w)[1] for w in PL.CAST}
 def light(kind,to,e,c,size=20,loc=None,ang=.2):
     d=bpy.data.lights.new(kind,kind);d.energy=e;d.color=c;L=bpy.data.objects.new(kind,d);sc.collection.objects.link(L);loc=loc or(0,0,0);L.location=loc;L.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
@@ -199,7 +178,7 @@ r=sc.render;r.engine='CYCLES';cy=sc.cycles;cy.device='CPU';cy.use_denoising=True
 if os.environ.get('TH'):r.threads_mode='FIXED';r.threads=int(os.environ['TH'])
 def aim(loc,to,lens):co.location=loc;co.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler();cam.lens=lens
 if not SMALL:
-    K=int(sys.argv[2]);out=sys.argv[3];a,b,st,W,H,sp=[int(v) for v in sys.argv[4:10]];who=os.environ.get('WHO') or PL.CAST[PL.SC[K][0]];O=build(who);O['skirt']=skirt(who);O['bow']=bow(who);O['acc']=extras(who);lights(PL.SC[K][1]);r.resolution_x,r.resolution_y=W,H;cy.samples=sp;os.makedirs(out,exist_ok=True)
+    K=int(sys.argv[2]);out=sys.argv[3];a,b,st,W,H,sp=[int(v) for v in sys.argv[4:10]];who=os.environ.get('WHO') or PL.CAST[PL.SC[K][0]];O=build(who);O['acc']=extras(who);lights(PL.SC[K][1]);r.resolution_x,r.resolution_y=W,H;cy.samples=sp;os.makedirs(out,exist_ok=True)
     r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=*{0:(.22,.79),1:(.22,.80),2:(.12,.86),3:(.22,.78),4:(.12,.86)}[K],float(os.environ.get('ROWS',0)),1
     PX=24.5;aim((0,-96,26.5),(0,0,26.5),24*PX*1.4876*96/1072);cam.shift_y=-.5+(32.5-26.5+44/PX)*PX/720      # one pixel of the skin is 24.5 pixels of the clip, the head begins 44 below the edge of the picture (room for bows)
     for i in range(a,b+1,st):

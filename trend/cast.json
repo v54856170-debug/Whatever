@@ -218,7 +218,7 @@
   "slim": true,
   "layer": 0.42,
   "flat": true,
-  "bare": true,
+  "bare": 1,
   "eyes": [
    {
     "mid": [

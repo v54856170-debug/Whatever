@@ -38,8 +38,7 @@ def pose(t):
     he[1]+=turn-to[1]+b['torso'][1]*.35;he[2]+=.55*rest;he[0]+=.75*my                                      # what is left of the sideways and up-and-down movement turns the head
     d=.03*co(P,p0,.45);ra[1,2]+=d;la[1,2]+=d;ra[0,1]+=.015*co(P,p0,.3);la[0,1]+=.015*co(P,p0,.3)              # the arms follow a little later
     if k in HAND:h,h0=HAND[k];ra[1]+=np.array([-.10,.05,.17])*co(h,h0);ra[0,0]+=.03*co(h,h0,.2);la[0,0]+=.02*co(P,p0,.4)
-    sk=(.22*co(P,p0,.42)+.5*X/PX*math.cos(W*(t-q0-.28)/Q),0)                                             # the hem of the skirt swings a little behind the body
-    return dict(torso=to,head=he,ra=ra,la=la,off=of,yaw=b['yaw'],skirt=sk)
+    return dict(torso=to,head=he,ra=ra,la=la,off=of,yaw=b['yaw'])
 # ---------- the eyes.  lid (0 open, 1 shut), low (lower lid), arc (closed and smiling), lx, ly (where they look), size (of the iris), wide (0..1), shine;
 #            brow: how high the eyebrows are, slant: + angry, - worried; red: only for the glitch
 EY=dict(lid=0.,low=0.,arc=0.,lx=0.,ly=0.,size=1.,wide=0.,shine=0.,brow=0.,slant=0.,red=0.)
