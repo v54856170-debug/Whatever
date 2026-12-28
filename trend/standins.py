@@ -1,10 +1,11 @@
-"""Four made-up skins, only used until the real ones are there.  python standins.py"""
+"""Made-up skins for the players whose real one is not there yet (abyss909, smilezz90).  python standins.py"""
 import numpy as np,json,os
 from PIL import Image
 H=os.path.dirname(os.path.abspath(__file__));h=lambda s:np.array([int(s[i:i+2],16) for i in(1,3,5)])
 W=[('lumpain','#c9a6ec','#f1c9b4','#6a4bb0','#3a3550','#ffffff','#5b3fa8'),('abyss909','#2a2d3a','#e6c3ae','#1d2230','#4a7bd0','#8fd0ff','#2f6fd0'),('smilezz90','#ff9cc4','#f6d3c4','#f4f0f2','#e65f98','#ff5f9c','#d23c7c'),('octoxxxy','#e9e6ee','#dcb9a6','#b3262e','#241a1e','#ff7a5a','#a02a22')]
-J={}
+REAL={'lumpain','octoxxxy'};J={k:v for k,v in json.load(open(H+'/cast.json')).items() if k in REAL}
 for i,(n,hair,skin,top,leg,acc,eye) in enumerate(W):
+    if n in REAL:continue
     r=np.random.default_rng(i+3);a=np.zeros((64,64,4),float);hair,skin,top,leg,acc,eye=map(h,(hair,skin,top,leg,acc,eye))
     def f(x,y,w,q,c,s=.05,al=255):a[y:y+q,x:x+w,:3]=np.clip(c*(1+s*(r.random((q,w,1))*2-1)),0,255);a[y:y+q,x:x+w,3]=al
     f(0,0,32,16,skin,.02);f(8,0,8,8,hair);f(0,8,8,8,hair);f(16,8,16,8,hair);f(8,8,8,2,hair);a[10,8:16,:3]=hair*.92;a[10,10:14,:3]=skin;f(8,8,1,6,hair);f(15,8,1,5,hair);f(16,0,8,8,skin*.9)

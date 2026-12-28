@@ -26,12 +26,15 @@ def faces(who):
                 if e in('blink','happy'):
                     a[y:y+h,x:x+w,:3]=lid;row=y+h-1 if e=='blink' else y+max(0,h-2);a[row,x:x+w,:3]=dk
                     if e=='happy' and h>1:a[y+h-1,x:x+w,:3]=lid
-                elif e=='wide':
+                elif e=='wide' and 'wide' not in c.get('edit',{}):
                     a[y-1:y+h,x:x+w,:3]=(250,250,250);a[y+h//2-(0 if h>1 else 0),x+(w-1 if x<12 else 0),:3]=(190,20,40)
                 for o in c.get('over',[]):pass
             if c.get('mouth'):
                 x,y,w=c['mouth'];lip=np.array(c.get('lip',(110,40,46)),np.uint8)
                 if talk:a[y,x:x+w,:3]=lip
                 elif c.get('shut'):a[y,x:x+w,:3]=c['shut']
+            for x,y,*q in c.get('edit',{}).get(e,[]):a[y,x]=[*q,255]
+            if c.get('swap') and e=='blink':   # a face without eyes: the checks trade places for a moment
+                f=a[8:16,8:16].copy();a[8:16,8:16]=f[:,::-1]
             out.append(a)
     return out
