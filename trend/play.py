@@ -6,7 +6,7 @@ FPS=24;DUR=55.0
 CAST=['lumpain','octoxxxy','minimummin9497','ALICEGAMERPRO27']
 # scenes: who, room, start, end, sway seconds, first moment of the sway
 SC=[(0,'front',6.50,18.05,2.0,.2),(1,'back',18.05,29.72,2.75,.3),(2,'front',29.72,41.36,2.55,.1),(3,'back',41.36,49.05,2.9,.9),(3,'back',49.05,53.50,2.55,.1)]
-# when somebody talks: scene, from, to (the text boxes stay empty)
+# when somebody talks: scene, from, to (the text boxes stay empty, there are no mouths: the head nods along)
 LN=[(0,6.53,8.17),(0,8.60,10.93),(0,11.33,13.50),(0,14.23,16.83),(1,18.10,19.33),(1,20.07,22.43),(1,22.97,25.33),(1,26.07,28.63),(2,29.77,31.23),(2,31.80,33.87),(2,34.63,36.67),(2,37.70,40.33),(3,41.40,42.73),(3,43.36,45.33),(3,46.20,48.20),(4,49.40,51.83)]
 POP=[(49.37,.050,.045),(50.55,.700,.175)]          # the little windows: when, where (share of the picture)
 FADE=(53.08,53.50)
@@ -31,16 +31,23 @@ KEY=[(6.3,A1),(8.55,A2),(11.2,A3),(14.1,A4),(16.0,A5),(18.05,B1),(20.0,B2),(22.8
 CUT={6.3,18.05,29.72,41.36,49.05}
 # ---------- faces: open, blink, closed (happy), wide, talk
 BL=[7.4,9.9,12.2,15.1,17.3,19.2,21.6,24.9,27.2,30.6,33.2,36.9,39.3,42.3,45.7,51.6]
-def face(t):
-    e='open'
-    for b in BL:
-        if b<=t<b+.13:e='blink'
-    if 13.55<=t<14.15 or 25.4<=t<26.05 or 33.0<=t<34.55 or 45.35<=t<46.15:e='happy'
-    if 47.45<=t<49.05:e='wide'
-    k=0
-    for i,(s,a,b) in enumerate(LN):       # the mouth: open and shut at the pace of syllables, a little uneven
-        if a<=t<b+.05:x=(t-a)*4.3+.22*math.sin((t-a)*5.1+i);k=int(x%1<.56)
-    return e,k
+EY=dict(lid=0.,low=0.,arc=0.,slant=0.,lx=0.,ly=0.,size=1.,wide=0.,shine=0.,red=0.)
+def E(**k):return {**EY,**k}
+OPEN=E();SOFT=E(lid=.16,low=.10);HAPPY=E(lid=.66,low=.34,arc=.42);SMUG=E(lid=.42,low=.12,slant=.25);SAD=E(lid=.26,slant=-.7,ly=-.15);BIG=E(wide=1.,size=1.15,shine=1.);AWAY=E(lid=.30,lx=-.80,slant=-.25);MAD=E(wide=1.,size=.74,red=1.)
+# scene, from when, expression.  Everything eases from one to the next; every line gets its own look
+EX=[(0,6.5,OPEN),
+    (1,18.05,E(size=1.1,shine=.6)),(1,19.35,E(lx=.9,ly=-.2,lid=.25)),(1,20.55,E(size=1.2,shine=1.)),(1,22.4,HAPPY),(1,23.35,E(lx=-.9,ly=-.25,lid=.25)),(1,24.5,E(lid=.35,slant=-.6)),(1,25.35,HAPPY),(1,26.4,E(lx=.9,lid=.2)),(1,27.3,E(size=1.25,shine=1.)),(1,28.7,HAPPY),
+    (2,29.72,SMUG),(2,31.05,E(lid=.30,lx=-.75,low=.1)),(2,31.75,SOFT),(2,32.95,HAPPY),(2,34.5,AWAY),(2,36.0,SAD),(2,37.6,E(lid=.08,shine=.7)),(2,38.7,BIG),(2,40.15,E(lid=.46,low=.22,slant=.1,shine=.5)),
+    (3,41.36,SAD),(3,42.5,E(lx=-.8,lid=.22)),(3,43.35,SOFT),(3,44.2,E(wide=.6,size=1.1,shine=.8)),(3,45.3,HAPPY),(3,46.15,E(lid=.40,low=.15,slant=.3)),(3,47.42,MAD),(4,49.05,HAPPY),(4,49.9,E(lid=.34,low=.18,shine=.5)),(4,51.2,E(wide=.5,size=1.1,shine=1.)),(4,52.0,HAPPY)]
+def eyes(t,who=None):
+    """the eyes at t, rounded a little so that equal looks share one picture"""
+    j=max(i for i,(k,a,e) in enumerate(EX) if a<=max(t,6.5));k,a,e=EX[j];x=dict(e)
+    if j and EX[j-1][0]==k:q=min(1,(t-a)/.26);q=q*q*(3-2*q);x={n:EX[j-1][2][n]*(1-q)+e[n]*q for n in e}                 # ease in, ease out
+    for b in BL:                                                                                                        # a blink: quick down, a bit slower up
+        if x['arc']<.2 and -.02<=t-b<.23:u=t-b;c=min(1,max(0,(u+.02)/.07)) if u<.09 else max(0,1-(u-.09)/.13);x['lid']=x['lid']+(1-x['lid'])*c
+    x={n:round(round(v/.05)*.05,2) for n,v in x.items()};x['red']=float(x['red']>=.5);s=scene(t)[1];w=who or CAST[s[0] if s else 0];return dict(EY) if w=='lumpain' else x          # lumpain's face has no eyes: only the head speaks
+def head_name(i,e):return f'h{i}_'+'_'.join(f'{round(e[n]*100)}' for n in('lid','low','arc','slant','lx','ly','size','wide','shine','red'))
+def head_pictures(i):return {head_name(i,e):e for e in(eyes(q/FPS) for q in range(round(SC[0][2]*FPS),round(FADE[1]*FPS)+1) if (scene(q/FPS)[1] or [None])[0]==i)}
 # ---------- soft springs: a pose is eased into, goes a touch past and settles; the head arrives a little later than the body, the forearm later than the upper arm
 HZ=240;NN=int(DUR*HZ)+HZ
 def flat(p):return np.array([*p['torso'],*p['head'],*[v for k in('ra','la') for q in p[k] for v in q],*p['off']],float)      # 3 body, 3 head, 9+9 arms, 3 place

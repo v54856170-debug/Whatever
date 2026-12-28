@@ -58,7 +58,7 @@ def frame(i):
     b=tone(glow((b/255).clip(0,1),.30))*255;b=b.astype(np.float32);over(b,get(('box',who),lambda:boxes(PL.CAST[who])))
     aa=((t*1.6)%1);ax=918*U+3*U*math.sin(aa*2*math.pi);q=round(3*U);yy=681*U
     for r in range(4):cv2.rectangle(b,(int(ax+r*q),int(yy-(3-r)*q)),(int(ax+(r+1)*q)-1,int(yy+(4-r)*q)-1),(255,255,255),-1)
-    ph=2*math.pi*(t-a)/1.8;e_,m_=PL.face(t);st=get(('s',who,e_,m_),lambda:sticker(f'{WK}/heads/head{who}_{e_}{m_}.png',190*U));up=max(0,math.sin(ph-.6));sq=math.sin(2*ph-1.2)*.012;stick(b,st,(818+3*math.sin(ph))*U,(662-9*up)*U,3.4*math.sin(ph-.3),1+sq,1-sq)
+    ph=2*math.pi*(t-a)/1.8;hn=PL.head_name(who,PL.eyes(t));st=get(hn,lambda:sticker(f'{WK}/heads/{hn}.png',190*U));up=max(0,math.sin(ph-.6));sq=math.sin(2*ph-1.2)*.012;stick(b,st,(818+3*math.sin(ph))*U,(662-9*up)*U,3.4*math.sin(ph-.3),1+sq,1-sq)
     if k==4:
         for tp,x,y in PL.POP:
             if t>=tp:
