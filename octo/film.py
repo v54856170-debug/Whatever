@@ -35,6 +35,11 @@ def words(n,white):
             for j,s in enumerate(L):d.text((6.5*U*q,(y0+j*28.8+9)*U*q),s,font=f,fill=c,stroke_width=w_,stroke_fill=c,anchor='ls')
         a=np.asarray(im.resize((im.width//q,im.height//q),Image.LANCZOS)).astype(np.float32);a[...,:3]*=a[...,3:]/255;_T[n,white]=a
     return _T[n,white]
+def focus(f,i):
+    """the start: everything is out of focus and a little brighter, and gets sharp on the first word"""
+    s=DA.src(i);q=np.clip((s-8.5)/7.,0,1);q=1-q*q*(3-2*q)
+    if q<.004:return f
+    z=1+.05*q;f=cv2.warpAffine(f,np.array([[z,0,W/2*(1-z)],[0,z,H/2*(1-z)]],np.float32),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);f=cv2.GaussianBlur(f,(0,0),max(.3,15*U*q),borderType=cv2.BORDER_REPLICATE);return f+(255-f)*.10*q
 def frame(i):
     k=DA.shot(i);mv=DA.move(i);b=np.empty((H,W,3),np.float32);b[:]=WHITE;leaf=None
     if k%4<2:
@@ -46,7 +51,8 @@ def frame(i):
         g=(c[...,:3]@np.array([.30,.59,.11],np.float32))[...,None];d=(c[...,:3]*.72+g*.28)*np.array([.50,.46,.55],np.float32);c[...,:3]=c[...,:3]*(1-inner)+d*inner
         n=np.random.default_rng(i//2).normal(0,1,(H//2,W//2,3)).astype(np.float32);n=cv2.resize(n,(W,H),interpolation=cv2.INTER_LINEAR);c[...,:3]+=n*(5+20*max(0,x-.35))*al                       # and the grain grows
     f=b*(1-al)+c[...,:3];f=f*(1-L)+np.array([26,20,30],np.float32)*L
-    t=words(DA.word(i),True);h,w=t.shape[:2];a=t[...,3:]/255;f[:h,:w]=f[:h,:w]*(1-a)+t[...,:3];return f.clip(0,255)
+    if DA.word(i)<0:return focus(f,i).clip(0,255)
+    f=focus(f,i);t=words(DA.word(i),True);h,w=t.shape[:2];a=t[...,3:]/255;f[:h,:w]=f[:h,:w]*(1-a)+t[...,:3];return f.clip(0,255)
 if __name__=='__main__':
     out=sys.argv[1];a,b,st=[int(v) for v in sys.argv[2:5]];os.makedirs(out,exist_ok=True)
     for i in range(a,b+1,st):cv2.imwrite(f'{out}/{i:04d}.png',(frame(i)[...,::-1]+.5).astype(np.uint8),[cv2.IMWRITE_PNG_COMPRESSION,2])
