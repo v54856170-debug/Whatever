@@ -1,14 +1,14 @@
 """The title screen with the chibis of our players as silhouettes.  Logo, menu, zoom and the drifting dots stay like in the clip; the four figures come in at the same
 moments, on the same way and with the same fade (title.json: measured picture by picture).
-python title_chibi.py FOLDER_OF_TITLE_PICTURES FOLDER_OF_CHIBIS OUTDIR first last step      (title.py makes the first folder, player.py chibi the second one)"""
+python title_chibi.py FOLDER_OF_TITLE_PICTURES FOLDER_OF_CHIBIS OUTDIR first last step      (title.py makes the first folder; the second one: the drawings of chibi_art.py as .png, 1600 x 2000, see-through)"""
 import sys,os,json,cv2,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));J=json.load(open(HERE+'/title.json'));SRC,CH,OUT=sys.argv[1:4];a,b,st=[int(v) for v in sys.argv[4:7]];W,H=1440,1072;UX,UY=W/968,H/720;cv2.setNumThreads(1);os.makedirs(OUT,exist_ok=True)
 cx,cy=J['centre'];ZO=np.array(J['zoom']);PH=np.array(J['phase']);S=J['step'];OX=J['offset'];WHITE=np.array((254,254,254.));DOT=np.array((240,215,251.))          # colours: blue, green, red
 # who stands where: the figure of the clip, player, colour, height of our chibi there (top and bottom in the picture the figure was measured in)
-WHO=[('grey','ALICEGAMERPRO27',(213,189,221),(-30,346)),('violet','lumpain',(240,128,216),None),('purple','octoxxxy',(225,95,173),None),('pink','minimummin9497',(178,83,228),None)]
+WHO=[('grey','ALICEGAMERPRO27',(213,189,221),(-48,346)),('violet','lumpain',(240,128,216),None),('purple','octoxxxy',(225,95,173),(184,612)),('pink','minimummin9497',(178,83,228),None)]
 def shape(p):
-    """the outline of a chibi, a little rounded like drawn with a pen; cut out"""
-    m=(cv2.imread(p,-1)[...,3]>127).astype(np.uint8)*255;m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11)));k,_=cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE);cv2.drawContours(m,k,-1,255,-1);m=cv2.GaussianBlur(m.astype(np.float32),(0,0),6);m=((m-127)*7+127).clip(0,255);ys,xs=np.where(m>127);return m/255,(xs.min(),xs.max(),ys.min(),ys.max())
+    """the outline of a drawn chibi, cut out"""
+    m=cv2.GaussianBlur(cv2.imread(p,-1)[...,3].astype(np.float32),(0,0),1.2);ys,xs=np.where(m>127);return m/255,(xs.min(),xs.max(),ys.min(),ys.max())
 FIG=[(J['figures'][n],*shape(f'{CH}/{w}.png'),np.array(c,np.float32),h) for n,w,c,h in WHO]
 q=cv2.imread(HERE+'/title_panel.png',0);q[:,:OX+5]=255;PANEL=cv2.GaussianBlur(cv2.dilate(q,np.ones((5,5),np.uint8)),(0,0),.8).astype(np.float32)/255
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32);xx=(xx+.5)/UX-.5;yy=(yy+.5)/UY-.5

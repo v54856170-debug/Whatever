@@ -59,9 +59,3 @@ def eyes(t,who=None):
     if RED[0]<=t<RED[1]:x['red']=1.
     return x
 STICK=[EY,SOFT,OPEN,WORRY]                      # the stickers keep one face, like in the clip
-# ---------- the chibis of the title, one pose for each: hands on the hips, a happy wave, pointing to the side, shy
-HIP=((.86,-.10,-.52),(-.72,.30,-.62),(.2,0,0));WAVE=((.92,.10,-.52),(.97,.10,-.02),(.2,0,0))
-CHIBI=[dict(torso=(0,0,0),head=(0,-4,0),ra=HIP,la=HIP,legs=((0,4),(0,4)),yaw=-14,look=OPEN),
-       dict(torso=(0,3,0),head=(0,7,0),ra=WAVE,la=WAVE,legs=((0,1),(0,11)),yaw=14,look=SMILE),
-       dict(torso=(0,0,0),head=(0,4,0),ra=((.88,.05,-.52),(.98,.10,.02),(.2,0,0)),la=HIP,legs=((0,4),(0,4)),yaw=-3,look=OPEN),
-       dict(torso=(0,-2,0),head=(7,-7,0),ra=((.72,.10,-.72),(.42,.20,-.90),(.2,0,0)),la=((.50,.30,-.80),(-.80,.55,.10),(0,.6,0)),legs=((0,1),(0,6)),yaw=-10,look=SOFT)]
