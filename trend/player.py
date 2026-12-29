@@ -4,7 +4,7 @@ python player.py scene K OUTDIR first last step W H samples     (picture i is i/
 python player.py heads  OUTDIR W H samples                      everybody's head for the text box"""
 import bpy,sys,os,math,json;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import numpy as np,play as PL,skins as SK,uniform as UF
 from mathutils import Matrix,Vector,Euler
-D=math.radians;SMALL=sys.argv[1]=='heads'
+D=math.radians;SMALL=sys.argv[1] in('heads','chibi')
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
 PART={'head':((0,0),(32,0),8,8,8),'body':((16,16),(16,32),8,12,4),'ra':((40,16),(40,32),4,12,4),'la':((32,48),(48,48),4,12,4),'rl':((0,16),(0,32),4,12,4),'ll':((16,48),(0,48),4,12,4)}
 PIV={'head':(0,0,24),'body':(0,0,12),'ra':(-5,0,22),'la':(5,0,22),'rl':(-1.95,0,12),'ll':(1.95,0,12)}   # x: the player's right is -x, faces -y
@@ -185,6 +185,12 @@ if not SMALL:
         fp=f'{os.path.abspath(out)}/{i:04d}.png'
         if os.path.exists(fp):continue
         t=i/PL.FPS;p=PL.pose(t);place(O,p,yaw=p['yaw']);eyes(who,O,PL.eyes(t,who));r.filepath=fp;bpy.ops.render.render(write_still=True)
+elif sys.argv[1]=='chibi':                                               # the little figures of the title: python player.py chibi OUTDIR width height samples
+    out=sys.argv[2];W,H,sp=[int(v) for v in sys.argv[3:6]];os.makedirs(out,exist_ok=True);lights('small');r.resolution_x,r.resolution_y=W,H;cy.samples=sp;aim((0,-300,31),(0,0,29),88)
+    for w in os.environ.get('WHO','').split() or PL.CAST:
+        if w==PL.CAST[3] and not os.environ.get('ART'):SK.CF[w]['layer']=1.5                             # her headband has to show in the silhouette
+        c=PL.CHIBI[PL.CAST.index(w)];O=build(w);O['acc']=extras(w);place(O,PL.P(c['torso'],c['head'],c['ra'],c['la']),yaw=c['yaw'],big=3.3,legs=c['legs']);eyes(w,O,c['look']);r.filepath=f'{os.path.abspath(out)}/{w}.png';bpy.ops.render.render(write_still=True)
+        for q in O.values():bpy.data.objects.remove(q)
 else:
     out=sys.argv[2];W,H,sp=[int(v) for v in sys.argv[3:6]];os.makedirs(out,exist_ok=True);lights('small');r.resolution_x,r.resolution_y=W,H;cy.samples=sp;aim((0,-70,31),(0,0,28.6),84)
     for i,w in enumerate(PL.CAST):
