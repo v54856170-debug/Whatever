@@ -27,7 +27,7 @@ The story: Shaula has waited 400 years for her master.
 | 22.5 | she already knows | she smiles |
 | 24.5 | the music stops; one last hit at 25.52 | two star signs, joined on the hit, and the pair below |
 
-`edit.py` holds the 14 scenes (`CUT`, `SHOT`), the words (`SAY`: first word, last word, gone), the soft changes (`TRANS`) and one slowly drifting camera (`MOVE`).
+`edit.py` holds the 14 scenes (`CUT`, `SHOT`), the words (`SAY`: first word, last word, gone), the soft changes (`TRANS`) and one camera that drifts slowly and never cuts (`pose`).
 Fast parts are exposed several times (`FAST`), so the blur fits the speed. The animation kit (`fx.py`, `kit.py`) is in `../starsign`.
 
 `look.py` turns the still pictures into shots:

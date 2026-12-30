@@ -100,13 +100,13 @@ def close():
 @one
 def weyes():
     L=lids('weye');o=copy.copy(L[0]);return [feather(p,close()[0],(985,372),like=o) for p in L]
-BLINK=((10.44,),.11,.05,.30)
-def weye(t=0.):return weyes()[int(round(shut(t,*BLINK)*5))],wrig()
+def weye():return weyes()[0],wrig()
 @one
 def wrig():p=weyes()[0];return Rig(p).turn([(196,84),(248,84),(248,170),(196,170)],(219,128),lambda t:(0,1+.10*math.sin(t*2.)),12).move([(150,90),(196,90),(196,134),(150,134)],lambda t:(1.1*math.sin(t*3),.8*math.sin(t*3.7+1)),8).move([(258,92),(296,92),(296,122),(258,122)],lambda t:(-1.*math.sin(t*3+1),.8*math.sin(t*3.7)),8)
 def s_eye(t):
-    d=ramp(t,9.1,11.4,lin);px=(1208-d,498+3*d);z=5.1*math.exp(.26*d);ro=-8+6*d;C,rc=close();o=lay(C,px,(960,540),z,ro,rc(t));w,rw=weye(t);f=over4(o,lay(w,(px[0]-985,px[1]-372),(960,540),z,ro,rw(t)))[...,:3];c,s_=math.cos(math.radians(ro))*z,math.sin(math.radians(ro))*z;P=lambda x,y:(960+c*(x-px[0])-s_*(y-px[1]),540+s_*(x-px[0])+c*(y-px[1]));e=P(1209,499);k=ramp(t,9.5,10.5,glide);m=new();g=radial(e,62*z,4.)
-    L=f.mean(2,keepdims=True);b=pair()[1];o=lay(b,(1010,430),(e[0]+3*z*math.sin(t*.8),e[1]+4*z),.150*z,ro*.6,pair()[3](t*.7));q=np.clip(o[...,3:],0,1)*radial(e,60*z,7.)*np.clip((.92-L)*6,0,1)*ramp(t,9.30,10.0)*max(0,1-3*shut(t,*BLINK));q=gb(q[...,0],1.6)[...,None];f=f*(1-q*.80)+hx('#06200e')*q*.80;f=screen(f,np.clip(gb(q[...,0],5)[...,None]-q,0,1)*hx('#e8ffb0')*.8);op=1-.9*shut(t,*BLINK);f=f*(1+g*.10);f=screen(f,sky(420,9,(1.,5.)).draw((0,0,t*.5),t*.6)*g*1.3*op);f=screen(f,radial((200,120),1000,1.3)*hx('#ffb35c')*.20);ring(m,e,75*z*(1.15-.15*k),k,1.8,-t*20,.8);ring(m,e,88*z*(1.2-.2*k),k,1.3,t*14,.55,48);return glow(f,m,hx('#f2ffe0'),9,.65*op)
+    d=ramp(t,9.1,11.4,lin);px=(1208-d,498+3*d);z=5.1*math.exp(.26*d);ro=-8+6*d;C,rc=close();o=lay(C,px,(960,540),z,ro,rc(t));w,rw=weye();f=over4(o,lay(w,(px[0]-985,px[1]-372),(960,540),z,ro,rw(t)))[...,:3];c,s_=math.cos(math.radians(ro))*z,math.sin(math.radians(ro))*z;P=lambda x,y:(960+c*(x-px[0])-s_*(y-px[1]),540+s_*(x-px[0])+c*(y-px[1]));e=P(1209,499);k=ramp(t,9.5,10.5,glide);m=new();g=radial(e,62*z,4.)
+    sh=math.exp(-((t-10.56)/.26)**2)                                               # his outline lights up on the word
+    L=f.mean(2,keepdims=True);b=pair()[1];o=lay(b,(1010,430),(e[0]+3*z*math.sin(t*.8),e[1]+4*z),.150*z,ro*.6,pair()[3](t*.7));q=np.clip(o[...,3:],0,1)*radial(e,60*z,7.)*np.clip((.92-L)*6,0,1)*ramp(t,9.30,10.0);q=gb(q[...,0],1.6)[...,None];f=f*(1-q*.80)+hx('#06200e')*q*.80;f=screen(f,np.clip(gb(q[...,0],5)[...,None]-q,0,1)*hx('#e8ffb0')*(.8+.9*sh));f=f*(1+g*(.10+.16*sh));f=screen(f,sky(420,9,(1.,5.)).draw((0,0,t*.5),t*.6)*g*1.3);f=screen(f,radial((200,120),1000,1.3)*hx('#ffb35c')*.20);ring(m,e,75*z*(1.15-.15*k),k,1.8,-t*20,.8);ring(m,e,88*z*(1.2-.2*k),k,1.3,t*14,.55,48);return glow(f,m,hx('#f2ffe0'),9,.65)
 # ---------- 6: nothing left to give: the colours leave her
 INK=one(lambda:np.random.default_rng(12).uniform(0,1,(26,5)))
 def s_empty(t):
@@ -222,15 +222,10 @@ SHOT=[s_map,s_hold,s_you,s_mine,s_give,s_eye,s_empty,s_blank,s_wait,s_ghost,s_te
 INKY=hx('#20262b')
 SAY=[(1.60,3.15,3.80,"don't let me go again",(1800,1000),WHT,'r'),(3.86,4.60,5.12,'only you',(90,1000),WHT,'l'),(5.24,6.10,6.50,'my one master',(1800,1000),WHT,'r'),(6.62,7.60,8.10,'take my heart',(960,1010),WHT,'m'),(8.14,8.98,9.46,'and the rest of me',(960,1010),WHT,'m'),(9.60,10.60,11.00,'is it not enough?',(80,1000),DK,'l'),(11.16,12.00,12.40,"I'm all empty",(70,250),INKY,'l'),(12.52,13.40,13.92,'say something',(1800,1000),INKY,'r'),(14.46,15.10,15.62,'400 years, still waiting',(1800,1000),WHT,'r'),(15.72,16.50,16.98,'with pieces of you',(1800,1000),WHT,'r'),(17.10,18.10,18.95,'only a ghost',(1800,190),hx('#3c1a10'),'r'),(19.72,20.70,21.06,"don't pretend",(1800,1000),WHT,'r'),(21.16,21.90,22.44,'I can see you',(130,800),hx('#2a2f3a'),'l'),(22.66,23.40,24.40,'it was you',(64,210),hx('#6a2a44'),'l'),(23.36,23.95,24.40,'all along',(120,350),hx('#6a2a44'),'l')]
 def fade(c,d0,d1,k=.03):return (c-d0,c+d1,lambda t,a,b:(lambda q:a*(1-q)+b*q+k*math.sin(q*math.pi))(ramp(t,c-d0,c+d1,io)),'mix')
-TRANS={1:fade(1.56,.34,.44),2:fade(3.74,.34,.22),3:iris(5.14,4.92,5.74,(960,520)),4:fade(6.46,.34,.30),5:fade(9.44,.34,.30,.10),6:fade(11.02,.32,.26,.06),7:fade(12.34,.30,.30),8:fade(13.96,.36,.12,0),9:fade(16.94,.34,.26),10:fade(19.52,.28,.30),11:fade(21.04,.26,.30),12:fade(22.50,.32,.36,.08),13:fade(24.45,.40,.42)}
-# time, seconds before / after, zoom before / after: a small breath of the camera from scene to scene
-MOVE=[(c,.55,1.0,1.05,.965,0,0,0) for c in(1.56,3.74,6.46,9.44,11.02,12.34,16.94,19.52,21.04,22.50)]
+TRANS={1:fade(1.56,.34,.44),2:fade(3.74,.34,.22),3:iris(5.14,4.92,5.74,(960,520)),4:fade(6.46,.34,.30),5:fade(9.44,.34,.30,.10),6:fade(11.02,.32,.26,.06),7:fade(12.34,.30,.30),8:fade(13.96,.46,.32,0),9:fade(16.94,.34,.26),10:fade(19.52,.28,.30),11:fade(21.04,.26,.30),12:fade(22.50,.32,.36,.08),13:fade(24.45,.40,.42)}
 def pose(t):
-    """size, place and turn of the camera: a slow drift that never stops, plus the moves"""
+    """size, place and turn of the camera: a slow drift that never stops"""
     e=1-ramp(t,26.,27.4);z=1.022+.010*math.sin(t*.55);x,y,r=8*math.sin(t*.6+1)*e,5*math.sin(t*.75)*e,.28*math.sin(t*.42)*e
-    for c,a,b,zo,zi,dx,dy,ro in MOVE:
-        if c-a<t<c:p=((t-c+a)/a)**3;z*=zo**p;x-=dx*p;y-=dy*p;r+=ro*p
-        elif c<=t<c+b:p=(1-(t-c)/b)**5;z*=zi**p;x+=dx*p;y+=dy*p;r-=ro*p
     c,s=z*math.cos(math.radians(r)),z*math.sin(math.radians(r));return np.array([[c,-s,(960+x-c*960+s*540)*U],[s,c,(540+y-s*960-c*540)*U]])
 def shoot(f,t):
     """the camera with a real shutter: as many exposures as the speed needs"""
