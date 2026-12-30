@@ -1,4 +1,4 @@
-"""What turns a still picture into a shot: eyelids, light with a drawn shadow, depth, focus, impact pictures, the last pass of the camera.
+"""What turns a still picture into a shot: eyelids, light with a drawn shadow, depth, focus, the last pass of the camera.
 Built after Japanese guides for "seishiga MAD" (edits from still pictures), see README."""
 from kit import *;from kit import _gx,_gy;import functools
 one=functools.lru_cache(None)
@@ -67,14 +67,6 @@ def grade(f,sh,hi,k=.5,con=.15,sat=1.):
 def haze(f,k=.16,s=22):
     """diffusion: the picture breathes a little light"""
     return screen(f,gb(np.clip(f,0,1)**1.5,s)*k)
-def impact(f,t,t0,at,seed=1):
-    """impact pictures: black and white, then the negative, then white; three short beats and gone"""
-    u=(t-t0)*60
-    if not 0<=u<7:return f
-    l=gb(np.clip(f@np.array([.11,.59,.30],F32),0,1),1.2);a=np.arctan2(_gy()-at[1],_gx()-at[0]);d=np.hypot(_gx()-at[0],_gy()-at[1]);r=np.random.default_rng(seed+int(u//3));v=sum(np.sin(a*n+p) for n,p in zip((11,19,31,47),r.uniform(0,6.3,4)))/4;x=np.clip((l-.44+np.clip((d-330)/900,0,1)*v*.9)*14+.5,0,1)[...,None]
-    if u<3:return x*np.ones(3,F32)*hx('#fff4ea')
-    if u<6:return (1-x)*hx('#ffe9e4')+x*hx('#14030a')
-    return f*.35+.65
 class Leaves:
     """petals that cross the lens: far ones small, near ones big and soft"""
     def __init__(s,n,seed,col,v=(240,120),size=(7,34)):r=np.random.default_rng(seed);s.r=r.uniform(0,1,(n,8));s.v=v;s.c=[hx(c) for c in col];s.z=size
@@ -93,11 +85,6 @@ def corners(m,t,a,x0=70,y0=60,s=46):
 def fig(p,n,piv,at,z,ro=0.,fld=None,ang=-150,**k):
     """a figure with its light"""
     return lit(lay(p,piv,at,z,ro,fld),lay(deep(n,p.w),piv,at,z,ro,fld),ang,**k)
-_C={}
-def held(key,cx,fn):
-    """what is drawn once for all exposures of a picture and then only slides"""
-    if key not in _C:_C[key]=(cx,fn())
-    c0,o=_C[key];d=(cx-c0)*U;return o if abs(d)<.02 else cv2.warpAffine(o,np.float32([[1,0,d],[0,1,0]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 @one
 def _bokeh(seed,n):r=np.random.default_rng(seed);return r.uniform(0,1,(n,6))
 def bokeh(f,t,seed,n,c,op=.5,r0=(20,95)):
