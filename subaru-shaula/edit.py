@@ -262,7 +262,7 @@ def leak(f,t):
             v=((t-c+a)/a)**2 if t<c else (1-(t-c)/b)**2;x=960-(1 if dx>=0 else -1)*(1300*(t-c)/b)
             if v>.01:f=screen(f,radial((x,240 if i%2 else 820),620,1.3)*hx(('#ff9a4c','#7fb0ff','#ff7fa0')[i%3])*.42*v)
     return f
-FAST=[(1.28,1.60,6),(1.6,2.3,2),(6.66,7.1,5),(20.2,20.8,2),(21.1,21.5,3)]
+FAST=[(1.08,1.22,6),(1.22,1.56,32),(1.56,1.60,3),(1.6,2.3,2),(6.66,7.1,5),(20.2,20.8,2),(21.1,21.5,3)]
 def busy(t):
     """how many exposures a picture needs: one for every 7 pixels of way"""
     a,b=t-.4/FPS,t+.4/FPS;d=0
