@@ -1,14 +1,23 @@
 """Subaru x Shaula, a re-edit of the user's own clip pack (footage: @gullijayo).   python edit.py OUTDIR first last step
 Stills are moved in parts (joints, hair, cloth), clips run in the shots; star signs: M45 = Subaru, Lambda Scorpii = Shaula."""
 import sys,os,glob;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','starsign'))
+import sys,os,glob;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','starsign'))
 from kit import *;from kit import _gx,_gy;import functools
+from kit import *;from kit import _gx,_gy;import functools
+from kit import *;from kit import _gx,_gy;import functools
+FPS=float(os.environ.get('FPS','30'));END=27.6;N=round(END*FPS);one=functools.lru_cache(None)
+FPS=float(os.environ.get('FPS','30'));END=27.6;N=round(END*FPS);one=functools.lru_cache(None)
+FPS=float(os.environ.get('FPS','30'));END=27.6;N=round(END*FPS);one=functools.lru_cache(None)
 FPS=float(os.environ.get('FPS','30'));END=27.6;N=round(END*FPS);one=functools.lru_cache(None)
 CUT=[0,1.56,3.81,5.32,7.55,9.08,10.57,12.06,13.56,15.07,16.58,18.05,19.56,21.06,22.56,24.07,25.52,END]
 OR,PL,GOLD,RED,NIGHT,BLUE,DK,BR=map(hx,('#f0953c','#2b2140','#ffd27a','#ff2f3e','#05071a','#a9c8ff','#1a1426','#1c0f0a'))
 SC=dict(b=(241.36,-19.81),d=(240.08,-22.62),p=(239.71,-26.11),s=(245.30,-25.59),a=(247.35,-26.43),t=(248.97,-28.22),e=(252.54,-34.29),m=(252.97,-38.05),z=(253.65,-42.36),n=(258.04,-43.24),h=(264.33,-43.0),i=(266.90,-40.13),k=(265.62,-39.03),l=(263.40,-37.10),u=(262.69,-37.30));SP=['bdp','dsatemznhikl','lu']
+SC=dict(b=(241.36,-19.81),d=(240.08,-22.62),p=(239.71,-26.11),s=(245.30,-25.59),a=(247.35,-26.43),t=(248.97,-28.22),e=(252.54,-34.29),m=(252.97,-38.05),z=(253.65,-42.36),n=(258.04,-43.24),h=(264.33,-43.0),i=(266.90,-40.13),k=(265.62,-39.03),l=(263.40,-37.10),u=(262.69,-37.30));SP=['bdp','dsatemznhikl','lu']
+PLE=dict(A=(56.87,24.105),T=(57.29,24.053),O=(57.297,24.137),M=(56.457,24.368),E=(56.582,23.948),G=(56.302,24.467),C=(56.219,24.113),L=(56.20,24.289),S=(56.476,24.555));PP=['TAMGLCEA','MS','TO']
 PLE=dict(A=(56.87,24.105),T=(57.29,24.053),O=(57.297,24.137),M=(56.457,24.368),E=(56.582,23.948),G=(56.302,24.467),C=(56.219,24.113),L=(56.20,24.289),S=(56.476,24.555));PP=['TAMGLCEA','MS','TO']
 def place(D,rot,size,at):
     c0=np.mean(list(D.values()),0);r=math.radians(rot);P={k:np.array([-(x-c0[0])*math.cos(math.radians(c0[1])),-(y-c0[1])]) for k,(x,y) in D.items()};Q={k:np.array([v[0]*math.cos(r)-v[1]*math.sin(r),v[0]*math.sin(r)+v[1]*math.cos(r)]) for k,v in P.items()};A=np.array(list(Q.values()));s=size/np.ptp(A[:,0]);c=(A.max(0)+A.min(0))/2;return {k:(v-c)*s+np.array(at) for k,v in Q.items()}
+sky=one(lambda n,s,d:Stars(n,s,d));dust=one(lambda *a:Dust(*a))
 sky=one(lambda n,s,d:Stars(n,s,d));dust=one(lambda *a:Dust(*a))
 def clip(n,x):
     """the picture x (0..1) of a clip, neighbours blended"""
@@ -16,7 +25,6 @@ def clip(n,x):
 files=one(lambda n:sorted(glob.glob(AS+n+'_*.jpg')))
 @functools.lru_cache(6)
 def jpg(f):a=cv2.imread(f);return cv2.resize(a,(round(a.shape[1]*U*1080/a.shape[0]),H),interpolation=cv2.INTER_AREA if U<1 else cv2.INTER_LINEAR).astype(F32)/255
-# ---------- the puppets
 @one
 def sha():
     p=Pic('f01',2048);return p,Rig(p).turn([(560,-60),(1500,-60),(1440,620),(1180,760),(900,760),(620,640)],(1130,800),lambda t:1.5*math.sin(t*1.5-.6),80).wave([(1360,460),(1580,540),(1780,800),(2080,1040),(2080,1200),(1840,1200),(1580,900),(1400,720)],(1380,520),38,1.9,2.6,30).wave([(560,240),(770,240),(770,760),(560,760)],(760,200),24,1.6,2.2,26,0.)
@@ -25,18 +33,12 @@ def cry():
     p=Pic('f12',2048);m=np.ones(p.al.shape,F32);k=p.k;m[int(900*k):,int(1870*k):]=0;q=p.m[0];p.set((q[...,:3]/np.maximum(p.al[...,None],.02)).clip(0,255)*1.,p.al*m)
     return p,Rig(p).turn([(760,-60),(1660,-60),(1660,460),(1380,640),(1050,640),(780,560)],(1180,680),lambda t:1.2*math.sin(t*1.8)+.25*math.sin(t*27),70).turn([(440,460),(900,460),(900,1010),(1000,1180),(700,1180),(440,960)],(1000,1120),lambda t:4*math.sin(t*1.9+1)+.3*math.sin(t*31),40).wave([(1560,440),(1900,560),(1990,1000),(1800,1000),(1600,700)],(1580,430),40,1.7,2.4,26,0.)
 @one
-def subaru():
-    p=Pic('c02',920);return p,Rig(p).turn([(180,-60),(760,-60),(760,380),(560,470),(340,440),(180,260)],(500,460),lambda t:1.6*math.sin(t*2.1),50).turn([(120,200),(360,180),(380,560),(120,520)],(330,560),lambda t:2.6*math.sin(t*2.4+1),40).wave([(40,660),(300,660),(300,860),(40,860)],(330,740),24,1.3,2.,24)
-@one
 def reach():
     p=Pic('f02',2048,keep=True);k=lambda t:pulse(t,15.43,.5)+pulse(t,15.71,.5);return p,Rig(p).turn([(1090,300),(1340,260),(1680,320),(1760,700),(2060,1060),(2060,1200),(1500,1200),(1180,880),(1060,560)],(1960,1240),lambda t:(2.4*math.sin(t*1.9)+1.5*k(t),1+.10*ramp(t,15.,16.4,soft)+.05*k(t)),70).turn([(560,-60),(1060,-60),(1060,330),(860,420),(560,380)],(880,480),lambda t:1.8*math.sin(t*2.2+2),60)
 @one
 def pair():
-    p=Pic('c04',1440);a=p.cut([(-20,-20),(690,-20),(690,900),(-20,900)],2);b=p.cut([(690,-20),(1460,-20),(1460,900),(690,900)],2)
+    p=Pic('c04',1440);p.set((p.m[0][...,:3]/np.maximum(p.al[...,None],.02)).clip(0,255),np.clip((p.al-.45)/.4,0,1));p.al=np.clip((p.al-.45)/.4,0,1);a=p.cut([(-20,-20),(690,-20),(690,900),(-20,900)],2);b=p.cut([(690,-20),(1460,-20),(1460,900),(690,900)],2)
     return a,b,Rig(a).turn([(60,120),(560,120),(560,480),(60,480)],(330,560),lambda t:1.6*math.sin(t*1.8),50).wave([(60,300),(200,300),(200,680),(60,680)],(190,260),26,1.6,2.2,24,0.).wave([(180,640),(580,640),(580,900),(180,900)],(380,520),10,1.8,2.2,40,0.),Rig(b).turn([(780,60),(1180,60),(1180,400),(780,440)],(1010,520),lambda t:1.8*math.sin(t*1.7+2),50).wave([(1080,320),(1220,320),(1220,470),(1080,470)],(1080,420),16,1.3,2.,18)
-@one
-def close(n):
-    p=Pic(n,1368,keep=True);return p,Rig(p).turn([(780,-60),(1428,-60),(1428,1000),(1180,1060),(900,940),(840,560)],(1300,1240),lambda t:.9*math.sin(t*1.6),90).turn([(-60,-60),(760,-60),(790,560),(700,1000),(300,900),(-60,700)],(200,1240),lambda t:.7*math.sin(t*1.5+2),90).turn([(120,640),(640,640),(760,1200),(120,1200)],(420,1260),lambda t:1.6*math.sin(t*2.1+1),60)
 eye=one(lambda:Pic('c10',1152,keep=True))
 def warm(o,c,k=.25):return np.dstack([o[...,:3]*(1-k+k*c),o[...,3]])
 def s1(t):
@@ -45,33 +47,13 @@ def s1(t):
         p=P['l'];s=min(z,4);ring(m,p,(36+14*k)*s,k,1.5,-60);ring(m,p,(60+28*k)*s,k,1.2,120,.6,24)
         if z<4:poly(m,[(p[0]+66*s,p[1]-60*s),(p[0]+120*s,p[1]-106*s),(p[0]+120*s+300,p[1]-106*s)],k,1.4,.9);word(m,'Shaula',(p[0]+124*s,p[1]-106*s-16),'thin',58,k,.95,4)
     f=glow(f,m,BLUE,12,.95*ramp(t,.02,.2));return screen(f,radial(tuple(P['l']),28*z**1.25,1.2)*hx('#d6e4ff')*ramp(t,.8,1.2)*1.1)
-def s2(t):
-    p,r=sha();q=kf(t,(1.5,0.),(2.7,1.,bez(.45,0,.12,1)));d=ramp(t,2.4,3.9,lin);f=grad(hx('#2a170e'),hx('#070405'),60);f=screen(f,rays(t*.5,(300,-200),4)*hx('#c88a48')*.30);z=1.62-.64*q+.04*d;f=over(f,lay(p,(960,455),(1210-20*d-120*(1-q),490),z,-1.5*(1-q),r(t)));f=screen(f,dust(260,5,tuple(hx('#ffc98a')),(1.,3.6),(120,-26)).draw(t,.6));k=ramp(t,2.35,3.35,out);m=new()
-    if k>0:
-        n=int(round(400*ramp(t,2.35,3.1,bez(.3,0,.25,1))));x=110;word(m,f'{n:03d}',(x,560),'thin',230,1,ramp(t,2.35,2.6));word(m,'years',(x+430,560),'pen',150,ramp(t,2.85,3.3,soft));poly(m,[(x,606),(x+640,606)],k,2)
-        for i in range(41):
-            if i/40<=k:poly(m,[(x+16*i,606),(x+16*i,606+(26 if i%10==0 else 12))],1,1.4,.85)
-        word(m,'at the top of the tower',(x+2,672),'serif',34,ramp(t,2.75,3.35,soft),.9,6)
-    return glow(f,m,GOLD,8,.35)*.4+ink(f,m,WHT,.97)*.6 if k>0 else f
 LB=one(lambda:[(r.uniform(-140,1920),r.uniform(-60,1080),r.choice([60,90,130,190,250]),r.uniform(0,6.3),r.uniform(.6,1.)) for r in [np.random.default_rng(8)] for _ in range(120)])
 def s3(t):
-    p=max(pulse(t,c,.25) for c in(3.81,4.18,4.55,4.80));l=ramp(t,3.72,4.,out);f=boxes(LB(),t)*hx('#c4cbd8')*.45*l*np.clip(np.abs(_gx()-960)/700,0,1)[...,None]*(1+p*.6);a=clip('sil',kf(t,(3.81,0.),(5.25,1.,lin)));w=a.shape[1];x0=(W-w)//2;e=np.clip(np.minimum(np.arange(w),w-1-np.arange(w))/(150*U),0,1).astype(F32);e=(e*e*(3-2*e))[None,:,None];b=np.zeros_like(f);b[:,x0:x0+w]=a*e;f=screen(f*(1-.0),b*(1+.5*p));f=cam(f,1.02+.05*p+.05*ramp(t,3.8,5.3,lin),(960,520),1.6*p*(-1)**int(t*2.7));m=new()
+    p=max(pulse(t,c,.25) for c in(3.81,4.18,4.55,4.80));l=ramp(t,3.72,4.,out);f=boxes(LB(),t)*hx('#c4cbd8')*.95*l*np.clip(np.abs(_gx()-960)/520,0,1)[...,None]*(1+p*.6)+rays(t,(960,480))*hx('#c8d6ee')*.55*l*np.clip((np.abs(_gx()-960)-250)/200,0,1)[...,None]*(1+p);a=clip('sil',kf(t,(3.81,0.),(5.25,1.,lin)));w=a.shape[1];x0=(W-w)//2;e=np.clip(np.minimum(np.arange(w),w-1-np.arange(w))/(150*U),0,1).astype(F32);e=(e*e*(3-2*e))[None,:,None];b=np.zeros_like(f);b[:,x0:x0+w]=a*e;f=screen(f*(1-.0),b*(1+.5*p));f=cam(f,1.02+.05*p+.05*ramp(t,3.8,5.3,lin),(960,520),1.6*p*(-1)**int(t*2.7));m=new()
     for j in range(3):ring(m,(960,520),470+120*j+260*(1-p),1,1.3,j*70+t*20,.4,(0,36,0)[j])
     f=glow(f,m*np.clip((R_-430)/120,0,1),WHT,8,.6);f=cap(f,t,3.95,4.9,'in every life',(80,930),WHT,140,g=.6);return f+ramp(t,5.05,5.28,inn)*2.2
-def s4(t):
-    c=(960,520);f=cam(clip('con',kf(t,(5.30,.0),(6.80,1.,lin))),1.05+.05*ramp(t,5.3,6.8,lin),(960,540));R=kf(t,(6.72,0.),(7.10,1500.,out));m=new();k=ramp(t,5.5,6.3,out)
-    if R>0:
-        e=np.clip((R-np.hypot(_gx()-c[0],_gy()-c[1]))*U+.5,0,1)[...,None];g=grad(hx('#fff6e6'),hx('#ffc873'),60);n=new();ring(n,c,410,1,2,t*14,.8);ring(n,c,452,1,1.4,-t*22,.6,40);ring(n,c,610,1,1.2,200,.3);g=ink(g,n,hx('#a8602a'),.8);A,B,ra,rb=pair();h=kf(t,(6.72,1.),(7.05,0.,glide));u=ramp(t,7.,7.6,lin);al=lay(B,(1040,880),(1330+260*h-26*u,1130),1.36,2*h,rb(t));be=lay(A,(340,880),(560-260*h+26*u,1140),1.42,-2*h,ra(t));sh=gb(np.roll(np.maximum(al[...,3],be[...,3]),round(16*U),0),22)[...,None]*.22;g=g*(1-sh)+hx('#6a3a20')*sh;g=over(over(g,al),be);f=f*(1-e)+g*e;w=new();ring(w,c,R+4,1,9);f=f+gb(w,3)[...,None]*WHT*.9
-    return cap(f,t,5.75,7.45,'there you are',(1840,1010),DK if t>6.2 else WHT,140,anchor='r',g=0)
 def pan_bg(k,t,c1,c2,cx):
     n=new();[star4(n,(cx+dx,dy),r,1.,t*.6+i) for i,(dx,dy,r) in enumerate(((-330,240,90),(330,180,60),(300,820,110)))];return ink(flat(hx(c1))+pat(k,t,hx(c2)-hx(c1))*.7,gb(n,1.5),WHT,.7)
-def s5(t,base=None):
-    w=2300;x0=kf(t,(7.42,w),(7.78,-w*.12,glide));x1=kf(t,(8.14,w),(8.46,980.,glide),(8.62,960.),(8.94,470.,glide),(9.02,470.),(9.16,-900.,inn));x2=kf(t,(8.6,w),(8.94,900.,glide),(8.98,885.),(9.12,-900.,bez(.7,0,.5,1)));f=base if base is not None else flat(PL);X=_gx()+.17*(_gy()-540);E=lambda x:np.clip((X-x)*U*.98+.5,0,1)[...,None]
-    def pan(f,x,xr,bg,o,ed=9):e=E(x);e=e*(1-E(xr)) if xr<w else e;s=E(x-ed)*(1-E(x));sh=np.clip(1-(x-X)/90,0,1)[...,None]*(X<x)[...,None]*.45;f=f*(1-sh);f=f*(1-e)+over(bg,o)*e;return f*(1-s)+s
-    if x0<w-60 and x1>-300:p,r=subaru();cx=(max(x0,0)+min(x1,1920))/2 if x1<1920 else 960;q=x0+w*.12;f=pan(f,x0,x1,pan_bg(0,t,'#c8862e','#e6a94a',cx),lay(p,(455,420),(cx+q*.35,520),1.42+.06*ramp(t,7.6,9.,lin),kf(t,(7.45,8.),(7.8,-2.,glide),(9.,1.)),r(t)))
-    if x1<w-60:p,r=cry();cx=(x1+min(x2,1920))/2;q=max(0,x1-980);f=pan(f,x1,x2,pan_bg(1,t,'#1f3f4c','#2f5c6b',cx),lay(p,(1100,330),(cx+q*.35,520),1.30,kf(t,(8.18,-8.),(8.46,1.5,glide),(9.,-1.)),r(t)))
-    if x2<w-60:p,r=sha();u=ramp(t,8.90,9.14,bez(.75,0,.8,.6));cx=(max(x2,0)+1920)/2;q=max(0,x2-900);px=(960*(1-u)+1085*u,455*(1-u)+440*u);f=pan(f,x2,w*9,pan_bg(2,t,'#4a2440','#6d3a5c',cx),lay(p,px,((cx+q*.35)*(1-u)+960*u,520),1.35*(1+3.2*u),-6*u,r(t)))
-    return f
 def s6(t):
     p=eye();u=ramp(t,10.2,10.6,bez(.7,0,.9,.55));z=kf(t,(9.,4.2),(9.62,1.86,glide),(10.3,2.10,lin))*(1+u*12);c=kf(t,(9.,(588.,506.)),(9.62,(576.,470.),glide),(10.25,(582.,484.),lin),(10.5,(592.,500.)));f=lay(p,c,(960,540),z,kf(t,(9.,-8.),(9.7,-1.2,out),(10.6,1.5)))[...,:3];e=(960+(588-c[0])*z,540+(506-c[1])*z);g=radial(e,150*z,3.);l=f.mean(2,keepdims=True);f=f*(1+g*(.12+.6*pulse(t,10.08,.4)));f=screen(f,sky(420,9,(1.,5.)).draw((0,0,t*1.3),t)*g*np.clip(1-l*2.2,0,1)*1.8);f=screen(f,radial((200,120),1000,1.3)*hx('#ffb35c')*.14);m=new();k=ramp(t,9.45,10.05,out)
     if u<.25:ring(m,e,186*z*(1.25-.25*k),k,1.8,-t*40,.8);ring(m,e,214*z*(1.3-.3*k),k,1.5,t*30,.6,48);f=glow(f,m*(1-u*4),hx('#d8ffe0'),9,.8)
@@ -83,13 +65,6 @@ def s7(t):
         k=ramp(t,10.55+a*.8,10.75+a*.8,out)
         if k>0:cv2.circle(m,(int((60+x*1000)*U*16),int((40+y*1000)*U*16)),int((2+26*s**5)*k*U*16),float(.12+.5*b*b),-1,cv2.LINE_AA,4)
     f=ink(f,m,hx('#20262b'));o=lay(p,(1000,470),(1150-50*(1-q)+2*math.sin(t*29),500),z,-1.5*(1-q),r(t));l=(o[...,:3]@np.array([.11,.59,.30],F32))[...,None];v=1-ramp(t,10.9,11.5);f=over(f,np.dstack([o[...,:3]*(1-v)+l*v,o[...,3]]));return cap(f,t,10.95,11.95,'please remember',(60,250),hx('#20262b'),140)
-def s8(t):
-    x=kf(t,(12.06,0.),(12.5,.34,soft),(13.6,1.,lin));f=cam(clip('cry',x),1.03+.07*ramp(t,12.,13.6,lin),(960,470),.8*math.sin(t*1.4));g=np.exp(-np.abs(_gx()-1090-(_gy()-420)*.02)/70)[...,None];f=screen(f,g*hx('#cfe8ff')*(.12+.30*pulse(t,12.81,.5)));m=new();ring(m,(1090,420),150+900*ramp(t,12.81,13.6,out),1,4*(1-ramp(t,12.81,13.6))+.8,0,1-ramp(t,12.81,13.6));f=glow(f,m,WHT,12,1.) if t>12.81 else f;f=f+dust(160,8,tuple(hx('#dfeeff')),(1.4,5.),(-20,-70)).draw(t,.35);return cap(f,t,12.5,13.45,'I do',(1560,1000),WHT,170,g=.7)
-def s9(t):
-    a=kf(t,(13.46,1.),(13.86,0.,glide));dr=(t-13.8)*26;inv=1. if 14.32<t<14.70 else 0.;X=_gx()+.42*(_gy()-540);e=np.clip((X-960)*U*.92+.5,0,1)[...,None];z=1.+.05*ramp(t,13.8,15.1,lin);q=ramp(t,13.8,14.7,out)
-    def half(g,cx,cy,c1,c2,bg,D,L,rot,at,sz,P):
-        p,r=g();o=duo_(lay(p,P[0],(cx,cy),P[1]*z,0,r(t)),*((c1,c2) if not inv else (c2,c1)),1.,.8);n=new();Q=place(D,rot,sz,at);sign(n,Q,L,q,2.2,8,.85);return over(ink(bg if not inv else flat(c2),n,WHT if not inv else c1),o)
-    L=half(subaru,500-dr,500+1200*a,hx('#0f2a24'),hx('#e2f7ea'),grad(hx('#4c9c7c'),hx('#17453a'),110),PLE,PP,14,(330,250-1200*a),430,((455,420),1.36));R=half(sha,1400+dr,560-1200*a,hx('#35120a'),hx('#ffe6bf'),grad(hx('#f0a04c'),hx('#a03c18'),110),SC,SP,-150,(1610,330+1200*a),520,((960,455),1.2));f=L*(1-e)+R*e;l=new();poly(l,[(960+560*.42,-20),(960-560*.42,1100)],ramp(t,13.5,13.9,out),7);f=ink(f,l,WHT);w=new();k=ramp(t,14.,14.5,soft);word(w,'Subaru',(60,960),'thin',118,k,1,6);word(w,'M45   the Pleiades',(66,1020),'serif',34,k,.9,5);word(w,'Shaula',(1860,960),'thin',118,k,1,6,'r');word(w,'Lambda Sco   the sting',(1854,1020),'serif',34,k,.9,5,'r');f=f*(1-np.clip(gb(w,18)[...,None]*2.6,0,1)*.62*(1-inv));return ink(f,w,DK if inv else WHT)
 def s10(t):
     p,r=reach();h=pulse(t,15.43,.3)+pulse(t,15.71,.34)+.6*pulse(t,15.07,.3);j=6*h;z=1.42+.10*ramp(t,15.,16.7,lin)+.05*h;f=lay(p,(1290,430),(960+j*math.sin(t*83),540+j*math.sin(t*97)),z,.8*math.sin(t*1.3),r(t))[...,:3];f=screen(f,rays(t*1.2,(1330,420))*hx('#ffdf9a')*(.10+.4*h));V=np.zeros((H,W,1),F32);m=new()
     for t0,y in((15.43,620),(15.71,470)):
@@ -97,12 +72,6 @@ def s10(t):
         if u>.02:V+=(np.exp(-np.abs(_gy()-y)/(6+60*u))*u*1.1)[...,None]
         if 0<k<1:ring(m,(1250,560),120+900*k,1,7*(1-k)+1,0,1-k)
     f=glow(f,m,GOLD,12,1.1) if m.max()>0 else f;f=screen(f+V*hx('#fff0cc'),dust(420,17,tuple(hx('#ffd98a')),(1.2,6.),(-620,-120)).draw(t,.55));return cap(f,t,15.5,16.5,'take my hand',(1850,170),WHT,150,anchor='r',g=.6)
-def s11(t):
-    p,r=close('c07');q=ramp(t,16.4,18.3,soft);f=lay(p,(690+20*q,420),(960,540),1.58-.10*q,-1.5+1.5*q,r(t))[...,:3];f=np.clip(f*np.array([.82,.95,1.08],F32),0,1);f=screen(f,radial((980,420),420,1.3)*hx('#ffd9a0')*(.20+.06*math.sin(t*2)));f=screen(f,radial((1750,40),1200,1.35)*hx('#ff9c48')*.36);f=screen(f,dust(240,14,tuple(hx('#ffd9a0')),(1.6,6.),(-46,-30)).draw(t,.7));return cap(f,t,16.85,17.98,'stay a while',(1840,1000),WHT,150,anchor='r',g=.7)
-def s12(t):
-    p,r=close('c09');v=ramp(t,18.4,19.45,io);h=pulse(t,18.82,.3)+pulse(t,19.19,.3);j=7*v;f=lay(p,(690,420),(960+j*math.sin(t*71),540+j*math.sin(t*89)),1.50+.16*v,1.5*v,r(t))[...,:3];l=(f@np.array([.11,.59,.30],F32))[...,None];l=l*l*(3-2*l);f=f*(1-v)+(l*hx('#ff4a52')+(1-l)*hx('#1c0208'))*v;Q=place(SC,-118,1500,(960,560));m=new();sign(m,Q,SP,ramp(t,18.45,19.45,io),2.6,10);f=glow(f,m,RED,16,1.15,.7);f=f*(1-.4*v*np.clip(R_/1000,0,1)[...,None])
-    if h>.12:g=np.random.default_rng(int(t*30));f=f.copy();[f.__setitem__(slice(y,y+n),np.roll(f[y:y+n],int(d*U*h),1)) for y,n,d in zip(g.integers(0,H-40,9),g.integers(6,round(70*U)+8,9),g.integers(-150,150,9))]
-    return cap(f,t,18.3,19.3,'not yet',(90,980),WHT,170,g=.7)
 NV=one(lambda:(lambda r:(r.uniform(0,6.2832,7000),r.power(1.6,7000),r.uniform(0,1,(7000,2))))(np.random.default_rng(4)))
 def s13(t):
     a,r,R=NV();x=ramp(t,19.56,20.32,inn);y=ramp(t,20.32,21.2,bez(.05,.75,.2,1));c=(960,520);h=pulse(t,20.32,.35)+.7*pulse(t,20.69,.3);f=flat(NIGHT)+radial(c,900,1.5)*hx('#4a1018')*.7;b=np.zeros((H,W,3),F32);e=t<20.32;rad=(120+780*r)*(1-x)+6 if e else 1500*y*(.15+.85*r)*(.6+.4*R[:,0]);A=a+5*(1.2-r)*(x if e else 1)+(0 if e else .35*y*(R[:,1]-.5));X,Y=(c[0]+np.cos(A)*rad)*U,(c[1]+np.sin(A)*rad*.92)*U;k=(X>1)&(Y>1)&(X<W-2)&(Y<H-2);C=(RED if e else GOLD)*(1-R[:,1:2])+(OR if e else BLUE)*R[:,1:2];splat(b,X[k],Y[k],(C*(.5+.5*R[:,:1]))[k].astype(F32)*max(U*U,.3)*(1.2-.5*y));f=screen(f,np.minimum(1.3,b*1.4+gb(b,2.4)*8+gb(b,10)*26));m=new()
@@ -119,19 +88,6 @@ def streaks(t,c1,c2,seed=6):
     f=grad(hx(c1),hx(c2),60);r=np.random.default_rng(seed);m=new()
     for i in range(70):y,l,s,o=r.uniform(-300,1380),r.uniform(160,760),r.uniform(2600,5200),r.uniform(0,3200);x=2600-(t*s+o)%3400;poly(m,[(x,y-.22*x+210),(x+l,y-.22*(x+l)+210)],1,r.choice([2,3,6]),r.uniform(.2,.8))
     return screen(f,(m+gb(m,6)*.8)[...,None]*WHT*.6)
-def s14(t):
-    T=[21.06,21.44,21.82,22.19];k=max([0]+[i for i,x in enumerate(T) if t>=x]);u=t-T[k];z=1+.22*math.exp(-u*11)+.14*u;x=120*math.exp(-u*10)*(-1)**k
-    if k==0:p,r=subaru();f=over(streaks(t,'#7a4a12','#f0b24c'),lay(p,(455,420),(960+x,520),1.46*z,-4+3*u,r(t*1.6)))
-    elif k==1:f=lay(eye(),(588,490),(960+x,540),1.9*z,3-6*u)[...,:3]
-    elif k==2:p,r=cry();f=over(streaks(t,'#0c2630','#4d8b9c',9),lay(p,(1000,470),(1020+x,520),1.24*z,3-3*u,r(t*1.6)))
-    else:p,r=sha();f=over(streaks(t,'#2a0f1c','#a04a4c',12),lay(p,(960,455),(960+x,520),1.4*z,-3+3*u,r(t*1.6)))
-    m=new();[poly(m,[(960+sx*860,540+sy*(440-0)),(960+sx*860,540+sy*340)],1,3) or poly(m,[(960+sx*860,540+sy*440),(960+sx*740,540+sy*440)],1,3) for sx in(-1,1) for sy in(-1,1)];return ink(f,m,WHT,.8)
-def s15(t):
-    p,r=sha();q=ramp(t,22.4,24.2,lin);f=grad(hx('#ffe9c4'),hx('#f2a878'),60);f=screen(f,radial((420,140),1000,1.3)*hx('#fff0c8')*.6);R=np.random.default_rng(5);m=new()
-    for i in range(18):
-        x,y,a=R.uniform(60,1860),R.uniform(60,1020),R.uniform(22.6,24.);v=max(0,1-abs(t-a)/.3)
-        if v>0:star4(m,(x,y),(30+44*R.uniform())*v,v)
-    f=ink(f,gb(m,1.2),WHT);o=lay(p,(960,455),(1130,500),1.50-.12*ramp(t,22.4,23.2,out)-.03*q,-2+3*q,r(t));l=o[...,:3];al=o[...,3:];o=np.dstack([np.minimum(al,(l**.72)*np.array([.95,1.05,1.12],F32)*1.15+al*hx('#3a1a14')*.35),o[...,3]]);f=over(f,o);f=screen(f,dust(300,21,tuple(hx('#fff0d0')),(1.4,5.),(150,-60)).draw(t,.5));return cap(f,t,22.95,23.95,'I will find you',(80,300),hx('#5a2418'),150)
 @one
 def a16():
     im=s15(24.0);l=cv2.resize(1-im.mean(2).clip(0,1),(480,270),interpolation=cv2.INTER_AREA).clip(.02,1)**1.6;r=np.random.default_rng(2);n=5600;k=r.choice(l.size,n,p=(l/l.sum()).ravel());S0=np.stack([k%480*4+r.uniform(0,4,n),k//480*4+r.uniform(0,4,n)],1);Q1,Q2=place(PLE,14,470,(430,430)),place(SC,-128,900,(1290,560))
@@ -144,16 +100,112 @@ def signs(f,t,Q1,Q2,g,k):
 def night(t,z,v=1.):return screen(grad(hx('#070b26'),hx('#241c44'),90),sky(900,3,(1.,9.)).draw((0,0,z),t,v=v))
 def s16(t):
     S0,T,C,R,Q1,Q2=a16();n=ramp(t,23.75,24.75,io);f=night(t,(t-24)*.1,n)*n;q=np.clip((t-23.7-R[:,0]*.45)/(.8+.25*R[:,1]),0,1);q=q*q*q*(q*(q*6-15)+10);w=np.sin(q*math.pi);X=(S0[:,0]*(1-q)+T[:,0]*q+w*(150+190*R[:,2])*np.cos(R[:,3]*6.3+q*3.4)+w*100)*U;Y=(S0[:,1]*(1-q)+T[:,1]*q+w*(110+150*R[:,2])*np.sin(R[:,3]*6.3+q*3.4)-w*90)*U;b=np.zeros((H,W,3),F32);k=(X>1)&(Y>1)&(X<W-2)&(Y<H-2);v=(np.clip((t-23.7)*4,0,1)*(1.1-.62*q)*(.5+.5*R[:,4]))[:,None];mix=(q**3)[:,None];splat(b,X[k],Y[k],((C*(1-mix)+BLUE*mix)*v)[k].astype(F32)*max(U*U,.3)*1.3);f=screen(f,np.minimum(1.2,b*1.5+gb(b,2.2)*6+gb(b,9)*20));return signs(f,t,Q1,Q2,ramp(t,24.75,25.15,out),ramp(t,25.05,25.5,bez(.6,0,.2,1)))
+@one
+def tower():
+    g=Pic('keyb',2000);b=plate('keyb',2000);r=Rig(g).wave([(-40,685),(190,745),(420,655),(600,595),(680,685),(560,785),(400,835),(160,915),(-40,915)],(640,685),34,1.9,3.2,20,math.pi/2).wave([(-40,1035),(240,975),(470,865),(560,975),(470,1185),(250,1425),(60,1425),(-40,1305)],(570,945),30,1.7,3.,26,1.2).turn([(520,625),(840,625),(850,915),(560,915)],(690,905),lambda t:1.6*math.sin(t*1.5-.6),40);return b,g,r
+def s2(t):
+    b,g,r=tower();q=kf(t,(1.5,0.),(2.75,1.,bez(.45,0,.12,1)));d=ramp(t,2.4,3.9,lin);z=1.62-.30*q+.05*d;c=(1230-340*q,480+285*q-10*d);f=lay(b,c,(960,540),z)[...,:3];s=(960+(1500-c[0])*z,540+(420-c[1])*z);f=screen(f,radial(s,560,1.1)*hx('#fff3d6')*(.22+.35*(1-q)));f=over(f,lay(g,(c[0]+(1-q)*60,c[1]-(1-q)*120),(960-6*math.sin(t*.9),540),z*1.03,0,r(t)));f=f+dust(260,5,tuple(hx('#ffe6b0')),(1.,3.),(260,-26)).draw(t,.5);k=ramp(t,2.35,3.35,out);m=new()
+    if k>0:
+        x=1090;word(m,f'{int(round(400*ramp(t,2.35,3.1,bez(.3,0,.25,1)))):03d}',(x,470),'thin',250,1,ramp(t,2.35,2.6));word(m,'years',(x+480,470),'pen',160,ramp(t,2.85,3.3,soft));poly(m,[(x,520),(x+700,520)],k,2)
+        for i in range(41):
+            if i/40<=k:poly(m,[(x+17.5*i,520),(x+17.5*i,520+(26 if i%10==0 else 12))],1,1.4,.85)
+        word(m,'at the edge of the world',(x+2,588),'serif',36,ramp(t,2.75,3.35,soft),.95,7);f=f*(1-np.clip(gb(m,26)[...,None]*3,0,1)*.45)
+    return ink(f,m,WHT,1.)
+@one
+def duo():
+    p=Pic('duo',1920);hand=[(962,600),(985,520),(1003,476),(1030,484),(1052,540),(1052,620),(1012,712),(972,800),(1240,1090),(850,1090),(778,930),(790,850),(815,770),(850,735),(900,708),(945,650)];L=[(-60,-60),(1050,-60),(1064,200),(1078,330),(1082,430),(1074,560),(1062,640),(1012,712),(972,800),(1030,880),(1030,1140),(-60,1140)]
+    sh=p.cut(L,1.2);q=p.m[0].copy();M=(mask(p,[hand],1,1.)*255).astype(np.uint8);hm=mask(p,[hand],1.2,1.);LM=mask(p,[L],1.2,1.);c=cv2.inpaint(cv2.resize(q[...,:3],None,fx=.25,fy=.25,interpolation=cv2.INTER_AREA),cv2.dilate(cv2.resize(M,None,fx=.25,fy=.25,interpolation=cv2.INTER_AREA),np.ones((5,5),np.uint8)),5,cv2.INPAINT_TELEA);c=cv2.resize(c,(q.shape[1],q.shape[0]),interpolation=cv2.INTER_CUBIC);h=cv2.GaussianBlur(hm,(0,0),3)[...,None];sh.set(np.where(LM[...,None]>.01,(q[...,:3]*(1-h)+c*h)/np.maximum(p.al[...,None],.02),0).clip(0,255),p.al*LM)
+    su=object.__new__(Pic);su.w,su.h,su.k=p.w,p.h,p.k;su.set((q[...,:3]/np.maximum(p.al[...,None],.02)).clip(0,255),p.al*np.maximum(1-LM,hm));push=lambda t:kf(t,(6.70,0.),(6.84,1.,out),(7.12,.6),(7.6,.7))
+    rs=Rig(sh).turn([(330,-60),(1100,-60),(1110,560),(1060,800),(700,880),(430,760),(380,400)],(560,900),lambda t:-3.4*push(t)+.5*math.sin(t*2.1),70).wave([(-60,60),(420,40),(430,300),(300,560),(-60,560)],(440,170),30,1.7,2.6,40,math.pi/2).wave([(470,420),(640,300),(640,700),(610,1000),(560,1090),(450,1090)],(560,380),17,1.5,2.4,18,0.).wave([(290,420),(400,300),(400,860),(300,860)],(400,330),16,1.4,2.2,16,0.)
+    ru=Rig(su).turn([(1080,-60),(1900,-60),(1900,560),(1720,700),(1400,790),(1150,690),(1070,500)],(1400,820),lambda t:2.6*push(t)+.6*math.sin(t*1.7+1),60).turn([(760,470),(1060,440),(1070,720),(1260,1100),(760,1100)],(1300,1180),lambda t:-1.6*push(t),40).wave([(1640,440),(1960,440),(1960,820),(1640,760)],(1640,720),16,1.6,2.,24);return sh,su,rs,ru
+def s4(t):
+    c=(960,520);R=kf(t,(6.72,0.),(7.10,1500.,out));f=cam(clip('con',kf(t,(5.30,.0),(6.80,1.,lin))),1.05+.05*ramp(t,5.3,6.8,lin),(960,540)) if R<1480 else flat(OR)
+    if R>0:
+        e=np.clip((R-np.hypot(_gx()-c[0],_gy()-c[1]))*U+.5,0,1)[...,None];g=grad(hx('#ffbe55'),hx('#ee8a24'),60);n=new();ring(n,c,410,1,2,t*14,.8);ring(n,c,452,1,1.4,-t*22,.6,40);ring(n,c,610,1,1.2,200,.3);g=ink(g,n,WHT,.7);n=new();word(n,'シャウラ',(960+60*(7.2-t),730),'jp',470,1,.22,10,'m');g=ink(g,n,WHT);sh,su,rs,ru=duo();h=kf(t,(6.72,1.),(7.02,0.,glide));z=1.02+.05*ramp(t,6.9,7.6,lin)+.05*h;o=lay(su,(960,560),(960+420*h,560),z,3*h,ru(t));s=lay(sh,(960,560),(960-420*h,560),z,-3*h,rs(t));al=np.maximum(o[...,3],s[...,3]);d=gb(np.roll(al,(round(16*U),round(10*U)),(0,1)),22)[...,None]*.3;g=g*(1-d)+hx('#5a2a10')*d;g=over(over(g,s),o);f=f*(1-e)+g*e;w=new();ring(w,c,R+4,1,9);f=f+gb(w,3)[...,None]*WHT*.9;p=pulse(t,6.84,.3)
+        if p>.02:
+            n=new()
+            for i in range(9):x=math.radians(-195+i*24);r0,r1=70+190*(1-p),110+250*(1-p);poly(n,[(1000+math.cos(x)*r0,360+math.sin(x)*r0),(1000+math.cos(x)*r1,360+math.sin(x)*r1)],1,5,p)
+            f=ink(f,n,WHT)
+    return cap(f,t,5.62,6.70,'there you are',(1840,1000),DK if t>6. else WHT,150,anchor='r')
+@one
+def faces():
+    A,B,C=Pic('point',1920),Pic('sun',1920),Pic('wink',1920)
+    return (A,Rig(A).turn([(470,-60),(1090,-60),(1090,560),(960,640),(700,640),(480,520)],(860,680),lambda t:kf(t,(7.45,9.),(7.80,-2.4,glide),(9.2,1.5)),50).turn([(1180,480),(1600,480),(1600,960),(1420,1200),(1180,1200)],(1330,1150),lambda t:kf(t,(7.45,44.),(7.74,-7.,glide),(7.92,2.,io),(8.05,0.)),24).wave([(400,120),(560,60),(540,560),(420,560)],(540,120),20,1.3,2.,20)),(B,Rig(B).turn([(740,-60),(1760,-60),(1760,640),(1560,860),(960,860),(780,640)],(1240,960),lambda t:kf(t,(8.18,9.),(8.45,-3.,glide),(9.2,1.)) if t<10 else 1.5*math.sin(t*1.8),70).wave([(1440,740),(1800,740),(1800,1080),(1460,1000)],(1430,900),18,1.2,2.,24)),(C,Rig(C).turn([(180,-60),(1640,-60),(1640,1000),(900,1120),(300,1000)],(900,1250),lambda t:kf(t,(8.62,-8.),(8.92,2.,glide),(9.2,3.)),70).wave([(220,0),(560,0),(500,1090),(260,1090)],(420,0),20,1.3,2.,20,0.))
+def s5(t,base=None):
+    (A,ra),(B,rb),(C,rc)=faces();w=2300;x0=kf(t,(7.42,w),(7.78,-w*.12,glide));x1=kf(t,(8.14,w),(8.46,980.,glide),(8.62,960.),(8.94,470.,glide),(9.02,470.),(9.16,-900.,inn));x2=kf(t,(8.6,w),(8.94,900.,glide),(8.98,885.),(9.12,-900.,bez(.7,0,.5,1)));f=base if base is not None else flat(PL);X=_gx()+.17*(_gy()-540);E=lambda x:np.clip((X-x)*U*.98+.5,0,1)[...,None]
+    def pan(f,x,xr,bg,o,ed=9):e=E(x);e=e*(1-E(xr)) if xr<w else e;s=E(x-ed)*(1-E(x));sh=np.clip(1-(x-X)/90,0,1)[...,None]*(X<x)[...,None]*.45;f=f*(1-sh);f=f*(1-e)+over(bg,o)*e;return f*(1-s)+s
+    def bg(k,c1,c2,cx,s):n=new();word(n,s,(cx,850),'jp',760,1,.20,0,'m');return ink(pan_bg(k,t,c1,c2,cx),n,WHT)
+    if x0<w-60 and x1>-300:cx=(max(x0,0)+min(x1,1920))/2 if x1<1920 else 960;q=x0+w*.12;f=pan(f,x0,x1,bg(0,'#e58a24','#ffb04e',cx-190,'星'),lay(A,(880,400),(cx+q*.35,520),1.56+.06*ramp(t,7.6,9.,lin),0,ra(t)))
+    if x1<w-60:cx=(x1+min(x2,1920))/2;q=max(0,x1-980);f=pan(f,x1,x2,bg(1,'#1c5b7a','#2f82a6',cx-60,'昴'),lay(B,(1240,440),(cx+q*.35,520),1.02,0,rb(t)))
+    if x2<w-60:u=ramp(t,8.90,9.14,bez(.75,0,.8,.6));cx=(max(x2,0)+1920)/2;q=max(0,x2-900);px=(960*(1-u)+1205*u,600*(1-u)+492*u);f=pan(f,x2,w*9,bg(2,'#3d8a4a','#56b060',cx-300,'蠍'),lay(C,px,((cx+q*.35)*(1-u)+960*u,560*(1-u)+540*u),1.02*(1+4.6*u),-9*u,rc(t)))
+    return f
+TR=[[(596,470),(612,540),(606,640),(612,740),(640,850)],[(1352,470),(1342,560),(1350,660),(1345,760),(1310,870)],[(800,500),(860,545),(930,600),(968,640),(970,690)],[(1120,500),(1070,560),(1010,610),(975,645),(970,690)]]
+@one
+def tears():p=Pic('tears',1920);return p,plate('tears',1920,18,8),Rig(p).turn([(560,-20),(1390,-20),(1390,400),(560,400)],(975,900),lambda t:.5*math.sin(t*2.),60).move([(800,820),(1140,820),(1140,960),(800,960)],lambda t:(0,3.5*math.sin(t*11)*math.exp(-abs(math.sin(t*1.5))*1.2)),26).move([(600,360),(800,360),(800,500),(590,500)],lambda t:(2.2*math.sin(t*8),0),14).move([(1100,360),(1330,360),(1340,500),(1100,500)],lambda t:(2.2*math.sin(t*8+.4),0),14).wave([(220,0),(560,0),(500,420),(280,560)],(560,100),14,1.6,2.,30).wave([(1380,0),(1680,0),(1660,480),(1420,420)],(1400,100),14,1.7,2.,30)
+def s8(t):
+    if t<12.81:
+        p,b,r=tears();z=1.22-.10*ramp(t,11.9,12.7,out);f=lay(b,(960+60*math.sin(t*.7),540),(960,540),z*1.12,2*math.sin(t*.6),blur=6)[...,:3];f=screen(f,rays(t*.8,(960,-120))*hx('#8fd8ff')*.35);y=500+8*math.sin(t*1.4);f=over(f,lay(p,(968,500),(960,y),z,.6*math.sin(t*1.1),r(t)));m=new();g=new()
+        for i,P in enumerate(TR):
+            Q=np.array([(960+(a-968)*z,y+(b_-500)*z) for a,b_ in P]);L=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))]
+            for s in(0.,.62):e=((t-12.+i*.21+s*1.15)%1.15)/1.15;e=e**1.5;poly(m,Q,e,5.5,.85,max(0,e-.2));a,b_=[np.interp(e*L[-1],L,Q[:,j]) for j in(0,1)];cv2.circle(g,(int(a*U*16),int(b_*U*16)),int(5*U*16),1.,-1,cv2.LINE_AA,4)
+        f=screen(f,np.minimum(1,gb(m,1.2)*.7+gb(g,1.)+gb(g,9)*2.)[...,None]*hx('#eaf6ff'))
+    else:
+        u=t-12.81;f=cam(clip('cry',.32+.68*ramp(t,12.81,13.6,lin)),1.05+.10*math.exp(-u*9)+.08*u,(1000,470),1.2*math.exp(-u*8));k=ramp(t,12.81,13.5,out);m=new();ring(m,(1090,420),150+900*k,1,4*(1-k)+.8,0,1-k);f=glow(f,m,WHT,12,1.);f=screen(f,np.exp(-np.abs(_gx()-1090)/70)[...,None]*hx('#cfe8ff')*(.10+.35*pulse(t,12.81,.4)))
+    f=f+dust(160,8,tuple(hx('#dfeeff')),(1.4,5.),(-20,-70)).draw(t,.35);return cap(f,t,12.86,13.5,'I remember',(1840,1000),WHT,160,anchor='r',g=.75)
+def s9(t):
+    a=kf(t,(13.46,1.),(13.86,0.,glide));dr=(t-13.8)*26;inv=1. if 14.32<t<14.70 else 0.;X=_gx()+.42*(_gy()-540);e=np.clip((X-960)*U*.92+.5,0,1)[...,None];z=1.+.05*ramp(t,13.8,15.1,lin);q=ramp(t,13.8,14.7,out);p1,r1=faces()[1];p2,r2=sha()
+    def half(p,r,cx,cy,c1,c2,bg,D,L,rot,at,sz,P,ch,hx_):
+        o=duo_(lay(p,P[0],(cx,cy),P[1]*z,0,r(t)),*((c1,c2) if not inv else (c2,c1)),1.,.8);n=new();word(n,ch,(hx_+(t-13.8)*40,800),'jp',760,1,.14,0,'m');g=over(ink(bg if not inv else flat(c2),n,WHT if not inv else c1),o);n=new();sign(n,place(D,rot,sz,at),L,q,2.6,9,.95);return ink(g,n,WHT if not inv else c1)
+    L=half(p1,r1,540-dr,425+1200*a,hx('#0b2536'),hx('#e2f3fb'),grad(hx('#3f9cc4'),hx('#123f5a'),110),PLE,PP,14,(540,150-1200*a),430,((1240,440),1.0),'昴',300);R=half(p2,r2,1410+dr,470-1200*a,hx('#35120a'),hx('#ffe6bf'),grad(hx('#f0a04c'),hx('#a03c18'),110),SC,SP,-150,(1540,170+1200*a),520,((960,455),1.08),'蠍',1560);f=L*(1-e)+R*e;l=new();poly(l,[(960+560*.42,-20),(960-560*.42,1100)],ramp(t,13.5,13.9,out),7);f=ink(f,l,WHT);w=new();k=ramp(t,14.,14.5,soft);word(w,'Subaru',(60,960),'thin',118,k,1,6);word(w,'M45   the Pleiades',(66,1020),'serif',34,k,.95,5);word(w,'Shaula',(1860,960),'thin',118,k,1,6,'r');word(w,'Lambda Sco   the sting',(1854,1020),'serif',34,k,.95,5,'r');f=f*(1-np.clip(gb(w,18)[...,None]*2.6,0,1)*.7*(1-inv));return ink(f,w,DK if inv else WHT)
+@one
+def hug():p=Pic('hug',1920,keep=True);return p,Rig(p).turn([(60,60),(820,60),(820,480),(520,820),(260,800),(60,560)],(760,640),lambda t:1.5*math.sin((t-16.6)*2.1),90).wave([(60,240),(230,200),(250,900),(120,900)],(260,180),20,1.9,2.4,26,0.).wave([(700,300),(860,300),(900,900),(760,900)],(740,240),13,1.8,2.4,22,0.)
+def s11(t):
+    p,r=hug();q=ramp(t,16.4,18.3,soft);f=lay(p,(478+20*q,455-10*q),(960,540),2.5-.30*q,-4+4*q,r(t))[...,:3];f=np.clip(f*np.array([.78,.94,1.12],F32)*1.12+.02,0,1);f=screen(f,radial((1650,60),1250,1.35)*hx('#ff9c48')*(.42+.05*math.sin(t*2)));f=screen(f,dust(240,14,tuple(hx('#ffd9a0')),(1.6,6.),(-46,-30)).draw(t,.75));return cap(f,t,16.85,17.98,'stay a little longer',(1850,1000),WHT,150,anchor='r',g=.6)
+@one
+def hurt():
+    p=Pic('arm',1920,keep=True);e=Pic('ineye',1920,keep=True);k=lambda t:pulse(t,18.82,.5)+pulse(t,19.19,.5)
+    return p,Rig(p).wave([(40,560),(300,500),(560,700),(560,1100),(100,1000)],(330,380),26,1.5,2.6,40,.3).wave([(700,360),(830,360),(1000,1090),(780,1090)],(740,300),14,1.4,2.2,24,0.).turn([(60,-60),(900,-60),(900,900),(100,900)],(900,300),lambda t:kf(t,(18.,2.2),(18.8,-1.,out))+.2*math.sin(t*37),90),e,Rig(e).turn([(960,390),(1130,390),(1150,570),(970,580)],(1050,490),lambda t:(0,1+.45*k(t)+.10*math.sin(t*23)),26).turn([(860,300),(1220,300),(1240,690),(880,690)],(1050,500),lambda t:(0,1-.10*k(t)),40),place(SC,-118,1500,(960,560))
+def s12(t):
+    p,r,e,re,Q=hurt()
+    if t<18.82:q=ramp(t,17.95,18.7,out);v=ramp(t,18.4,18.82,inn);j=5*v;f=lay(p,(700,520),(900+j*math.sin(t*71),540+j*math.sin(t*89)),1.42-.10*q+.10*v,-1.5*(1-q),r(t))[...,:3];l=(f@np.array([.11,.59,.30],F32))[...,None];f=f*(1-v*.8)+(l*hx('#ff5a5a')+(1-l)*hx('#1c0208'))*v*.8;return cap(f,t,18.12,18.8,'run away',(90,1000),WHT,160,g=.8)
+    u=t-18.82;h=pulse(t,18.82,.3)+pulse(t,19.19,.3);j=9*h;v=ramp(t,19.0,19.5,io);z=1.75+.30*math.exp(-u*9)+.35*u+.5*inn(min(1,max(0,(t-19.3)/.26)));f=lay(e,(1050,500),(960+j*math.sin(t*71),520+j*math.sin(t*89)),z,-4+6*u,re(t))[...,:3];f=f*(1-.6*v)+f*hx('#ff4a4a')*v*.75;f=screen(f,radial((960,520),110*z*(.7+.5*h),1.3)*RED*(.35+.5*h));m=new();sign(m,Q,SP,ramp(t,18.9,19.45,io),2.6,10);f=glow(f,m,RED,16,1.15,.7);f=f*(1-.4*v*np.clip(R_/1000,0,1)[...,None])
+    if h>.12:g=np.random.default_rng(int(t*30));f=f.copy();[f.__setitem__(slice(y,y+n),np.roll(f[y:y+n],int(d*U*h),1)) for y,n,d in zip(g.integers(0,H-40,9),g.integers(6,round(70*U)+8,9),g.integers(-150,150,9))]
+    return f
+@one
+def fight():
+    p=Pic('scorp',1920,keep=True);w=Pic('whip',1920);return p,Rig(p).turn([(840,40),(1080,40),(1070,430),(850,430)],(958,440),lambda t:kf(t,(21.0,-26.),(21.36,5.,glide),(21.56,-3.),(21.9,3.)),40).turn([(830,40),(1090,40),(1080,740),(840,740)],(958,735),lambda t:kf(t,(21.0,-20.),(21.36,4.,glide),(21.56,-2.),(21.9,2.)),50).turn([(120,740),(700,740),(700,1100),(120,1100)],(740,960),lambda t:kf(t,(21.0,-14.),(21.34,3.,glide),(21.9,0.)),50).turn([(1220,740),(1800,740),(1800,1100),(1220,1100)],(1180,960),lambda t:kf(t,(21.0,14.),(21.34,-3.,glide),(21.9,0.)),50),w,plate('whip',1920,16,8),Rig(w).turn([(180,-60),(1780,-60),(1780,740),(180,740)],(960,1200),lambda t:kf(t,(21.7,5.),(22.05,-1.,glide),(22.6,.6)),70).turn([(-60,420),(340,420),(340,1120),(-60,1120)],(0,1000),lambda t:kf(t,(21.7,14.),(22.0,-2.,glide),(22.6,0.)),40).move([(700,860),(1180,860),(1180,1120),(700,1120)],lambda t:(0,-10+10*math.sin(t*13)),40).wave([(200,60),(500,60),(460,420),(200,420)],(520,200),20,.8,2.4,30).wave([(1440,60),(1780,60),(1780,420),(1460,420)],(1440,200),20,.8,2.4,30)
+def s14(t):
+    p,R,w,wb,Q=fight();d=dust(420,17,tuple(hx('#ffd98a')),(1.2,6.),(900,-60))
+    if t<21.82:
+        q=ramp(t,20.98,21.40,glide);z=1.62-.46*q+.05*ramp(t,21.3,21.9,lin);h=pulse(t,21.44,.3);y=560+10*h*math.sin(t*90)+120*(1-q);f=lay(p,(958,600),(960,y),z,0,R(t))[...,:3]*np.array([.80,.88,1.08],F32);g=np.zeros((H,W,1),F32)
+        for a,b in((900,900),(916,925),(930,968),(1016,900),(1002,925),(990,968)):g+=radial((960+(a-958)*z,y+(b-600)*z),26+50*h,1.2)*(.7+h)
+        f=screen(f,g*RED);u=pulse(t,21.44,.45)
+        if t>21.42:tip=(970,y+(130-600)*z);f=f+(np.exp(-np.abs(_gx()-tip[0])/(4+46*u))*(_gy()<tip[1]+30)*u*1.5)[...,None]*hx('#ffe2ea')+radial(tip,120+260*u,1.2)*u*WHT
+        return screen(f,d.draw(t,.5))
+    q=ramp(t,21.76,22.12,glide);z=1.34-.27*q+.05*ramp(t,22.,22.7,lin);f=lay(wb,(960,540),(960+70*(1-q),540),z*1.14,blur=6)[...,:3];sl=np.clip((np.sin((_gy()+_gx()*.10)/9+t*40)-.86)*9,0,1)[...,None];f=screen(f,sl*.35*WHT);f=over(f,lay(w,(960,560),(960-240*(1-q),560),z*1.02,-3*(1-q),Q(t)));m=new();k=ramp(t,21.95,22.4,io);Y=560+240*z*1.02
+    if 0<k<1:poly(m,[(960-650*z,Y),(960+760*z,Y-8)],min(1,k*1.1),6,1.,max(0,k*1.1-.16));f=glow(f,m,hx('#ffe6a8'),12,1.4)
+    return screen(f,d.draw(t,.4))
+@one
+def smile():p=Pic('fade',1920,keep=True);return p,Rig(p).turn([(620,-60),(1300,-60),(1260,520),(1000,620),(760,540)],(990,760),lambda t:2.2*math.sin((t-22.5)*2.6),90).wave([(560,200),(740,200),(740,560),(560,560)],(720,60),22,1.7,2.4,34,0.).wave([(1240,0),(1620,0),(1620,560),(1300,560)],(1220,60),30,1.8,2.6,50,.3)
+def s15(t):
+    p,r=smile();q=ramp(t,22.4,24.2,lin);f=lay(p,(985,330),(1090,500),2.02-.16*ramp(t,22.4,23.2,out)-.03*q,-2.5+3*q,r(t))[...,:3];f=np.clip(f,0,1)**1.45*np.array([.93,.93,.98],F32);f=screen(f,radial((300,200),1000,1.3)*hx('#ffd0a0')*.22+radial((1750,900),900,1.4)*hx('#ff9fc0')*.16);R=np.random.default_rng(5);m=new()
+    for i in range(20):
+        x,y,a=R.uniform(60,1860),R.uniform(60,1020),R.uniform(22.6,24.);v=max(0,1-abs(t-a)/.3)
+        if v>0:star4(m,(x,y),(30+44*R.uniform())*v,v)
+    f=glow(f,m,hx('#fff2d0'),8,1.);f=screen(f,dust(300,21,tuple(hx('#fff0d0')),(1.4,5.),(150,-60)).draw(t,.5));return cap(f,t,22.95,23.95,'thank you, master',(60,1000),hx('#6a2a44'),150)
+@one
+def bow():p=Pic('bow',1920);return p,Rig(p).turn([(440,100),(860,100),(860,520),(620,560),(440,480)],(640,640),lambda t:1.5*math.sin(t*1.7),60).wave([(340,320),(520,320),(520,560),(340,560)],(520,450),16,1.4,2.,22).turn([(1100,140),(1560,140),(1540,560),(1240,600),(1100,520)],(1330,660),lambda t:1.5*math.sin(t*1.6+2),60).wave([(1440,220),(1720,220),(1720,1100),(1560,1100),(1460,560)],(1450,240),30,1.8,2.6,36,0.)
+@one
+def hands():p=Pic('hands',1920,keep=True);return p,Rig(p).turn([(880,-60),(1060,-60),(1050,290),(900,290)],(978,300),lambda t:7*math.sin((t-25.5)*3.4),30).turn([(480,540),(760,540),(760,920),(480,920)],(770,600),lambda t:5*math.sin((t-25.5)*4+1),34).turn([(1210,540),(1490,540),(1490,920),(1210,920)],(1200,600),lambda t:-5*math.sin((t-25.5)*4+1.6),34)
 def s17(t):
-    q=ramp(t,25.46,27.4,out);h=pulse(t,25.52,.6);f=night(t,.12+(t-25.4)*.05);f=signs(f,t,place(PLE,14,330,(420,230-10*q)),place(SC,-128,560,(1440,250-10*q)),1.,1.);f=screen(f,radial((960,470),260+500*h,1.3)*GOLD*(.30+.9*h));A,B,ra,rb=pair();T_=np.array([.92,.80,.74],F32)
-    for p,pv,x,r in((B,(1040,880),1255-24*q,rb),(A,(340,880),690+24*q,ra)):o=warm(lay(p,pv,(x,1150),1.12,0,r(t)),T_,.6);rim=np.clip(gb(o[...,3],6)*(1-o[...,3])*2,0,1)[...,None];f=over(screen(f,rim*GOLD*.35),o)
-    m=new()
-    for j in range(3):
-        k=ramp(t,25.52+j*.07,26.6+j*.1,out)
-        if 0<k<1:ring(m,(960,470),60+1150*k,1,5*(1-k)+.8,0,1-k)
-    f=glow(f,m,GOLD,12,1.2) if m.max()>0 else f;f=screen(f,dust(260,33,tuple(hx('#ffe0a0')),(1.4,5.),(24,-46)).draw(t,.6));f=cap(f,t,25.9,27.9,'found you',(960,1000),WHT,190,anchor='m',g=.75);w=new();word(w,'footage  @gullijayo',(1870,1050),'serif',30,1,.75*ramp(t,25.9,26.3),2,'r');return ink(f,w,WHT)*(1-ramp(t,26.95,27.55))
+    h=pulse(t,25.52,.6);x=ramp(t,26.22,26.62,io);f=None
+    if x<1:p,r=hands();q=ramp(t,25.46,26.7,out);f=lay(p,(985,540),(960,530),1.62-.26*q,3-3*q,r(t))[...,:3]*np.array([1.05,.98,1.1],F32);f=screen(f,radial((960,540),620,1.4)*hx('#ff6a3c')*(.14+.6*h));f=f*np.clip(1.25-R_/1150,.15,1)[...,None];m=new();[ring(m,(960,530),60+1150*k,1,5*(1-k)+.8,0,1-k) for k in [ramp(t,25.52+j*.07,26.5+j*.1,out) for j in range(3)] if 0<k<1];f=glow(f,m,GOLD,12,1.2) if m.max()>0 else f
+    if x>0:
+        q=ramp(t,26.2,27.6,out);g=night(t,.12+(t-25.4)*.05);g=signs(g,t,place(PLE,14,300,(330,190-10*q)),place(SC,-128,520,(1540,210-10*q)),1.,1.);g=screen(g,radial((960,470),330,1.3)*GOLD*.34);p,r=bow();o=warm(lay(p,(930,430),(960,665-10*q),1.50+.04*q,0,r(t)),np.array([.98,.86,.80],F32),.75);rim=np.clip(gb(o[...,3],7)*(1-o[...,3])*2,0,1)[...,None];g=over(screen(g,rim*hx('#ffd9b0')*.5),o)
+        f=g if f is None else f*(1-x)+g*x+math.sin(x*math.pi)*.10
+    f=screen(f,dust(260,33,tuple(hx('#ffe0a0')),(1.4,5.),(24,-46)).draw(t,.6));f=cap(f,t,25.95,27.9,'found you',(960,960),WHT,200,anchor='m',g=.9);w=new();word(w,'Re:ZERO official art, Shinichirou Otsuka   footage @gullijayo',(960,1052),'serif',28,1,.9*ramp(t,26.4,26.7),2,'m');f=f*(1-np.clip(gb(w,16)[...,None]*4,0,1)*.6);return ink(f,w,WHT)*(1-ramp(t,27.1,27.57))
 SHOT=[s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17]
-TRANS={1:flash(1.56,.10,.34,hx('#fff0dc')),2:dim(3.81,.26,.0),3:flash(5.32,.05,.26),5:flash(9.08,.05,.12,hx('#d8f0c0'),.5),6:inkblot(10.57,.02,.40,(960,540),(1180,430),5),7:inkblot(12.06,.30,.42,(1190,480),(1000,430),11),8:flash(13.56,.05,.22),9:disc(15.07,.06,.34,(1200,480),GOLD),10:flash(16.58,.14,.55,hx('#fff0e0'),.92),11:melt(18.05,.16,.18,.35),12:flash(19.56,.05,.18,RED,.85),13:flash(21.06,.05,.14,hx('#ffe6c0'),.85),14:flash(22.56,.10,.50,hx('#fffaf0'),1.),16:flash(25.52,.0,.42,hx('#fff2e2'),1.15)}
+TRANS={1:flash(1.56,.10,.34,hx('#eaf2ff')),2:dim(3.81,.26,.0),3:flash(5.32,.05,.26),5:flash(9.08,.05,.12,hx('#d8f0c0'),.5),6:inkblot(10.57,.02,.40,(960,540),(1180,430),5),7:inkblot(12.06,.30,.42,(1190,480),(1000,430),11),8:flash(13.56,.05,.22),9:disc(15.07,.06,.34,(1200,480),GOLD),10:flash(16.58,.14,.55,hx('#fff0e0'),.92),11:melt(18.05,.16,.18,.35),12:flash(19.56,.05,.18,RED,.85),13:flash(21.06,.05,.14,hx('#ffe6c0'),.85),14:flash(22.56,.10,.50,hx('#fffaf0'),1.),16:flash(25.52,.0,.42,hx('#fff2e2'),1.15)}
 FAST=[(1.28,1.60,5),(1.6,2.3,3),(6.72,7.0,5),(7.42,7.62,20),(7.62,7.8,6),(8.14,8.32,14),(8.32,8.46,5),(8.6,8.78,14),(8.78,8.95,6),(8.95,9.2,20),(9.2,9.62,4),(10.2,10.6,8),(13.56,13.75,14),(13.75,13.86,5),(20.2,20.8,3),(21.06,21.2,6),(21.44,21.56,6),(21.82,21.94,6),(22.19,22.31,6)]
 def raw(t):
     k=max(i for i in range(17) if CUT[i]<=t+1e-9)
