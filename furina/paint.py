@@ -77,17 +77,6 @@ def walls():
             if rng.random()<.55:a[118+j,k:k+w*2]=hx('#eaffff')
     save('sky',a)
     a=np.zeros((32,64,3));x,y=field(64,32);al=np.zeros((32,64));save('blank',a[:2,:2]+128)
-def cloth():
-    """the curtain in front, on the right: falls in folds, a ribbon with a bow and stars"""
-    W,H=26,108;x,y=field(W,H);cols=['#5b86d0','#cfe6fb','#e6f3ff','#a9cdf2','#5b86d0','#3c62b4','#a9cdf2','#e6f3ff','#cfe6fb','#5b86d0','#2b479a','#5b86d0','#a9cdf2','#e6f3ff','#a9cdf2','#5b86d0','#2b479a','#3c62b4','#8fb6e6','#e6f3ff','#cfe6fb','#5b86d0','#3c62b4','#a9cdf2','#cfe6fb','#5b86d0']
-    a=np.array([hx(cols[i]) for i in range(W)])[None].repeat(H,0)*(1.0-.22*np.abs(y/H-.45))[...,None]
-    N,n,w=hx('#22388c'),hx('#182766'),hx('#e4f2ff');a[20:24]=N;a[19]=a[24]=w                                                                   # the cord at the top
-    for g in(-1,1):                                                          # tails and loops of the bow
-        for j in range(30,66):i=int(12.5+g*(1.5+(j-30)*.16));a[j,i-2:i+3]=N if j%7 else n;a[j,i-3]=a[j,i+3]=w
-        for k in range(2,11):h=1+k*.62;m=(np.abs(x-(12.5+g*k)-.5)<.6)&(np.abs(y-29)<h);a[m]=N;a[m&(np.abs(y-29)>h-1.1)]=w;a[m&(np.abs(y-29)<h*.35)]=n
-    a[26:33,11:15]=n;a[27:32,12:14]=hx('#8fe6ff');a[28:30,12:14]=255
-    for cx,cy in((5,74),(20,80),(12,92)):kite(a,cx+.5,cy+7,90,14,7,'#ffffff','#a8d4ff',at=.5,edge=hx('#2b479a'),ew=.8)
-    a[-5:]=w;a[-7:-5]=N;save('cloth',grain(a,.03))
 def star():
     """the wall of the close shot with the great star; 2 pixels = 1 unit, 640 x 480, the star in the middle of the lower half"""
     W,H=640,480;CX,CY=320,250;a=bricks(W,H,64,32,'#1f3a55',k=.07,line=.82);x,y=field(W,H);r=np.hypot((x-CX)/1.25,y-CY)
@@ -110,4 +99,4 @@ def star():
     for q in(0,180):frame(q,176,84,at=.40)
     for q in range(0,360,45):kite(a,CX,CY,q,40,16,'#ffffff','#b7ecff',at=.5,edge=hx('#4d8cc4'),ew=1.)
     save('star',grain(a,.035))
-if __name__=='__main__':door();floor();walls();cloth();star()
+if __name__=='__main__':door();floor();walls();star()

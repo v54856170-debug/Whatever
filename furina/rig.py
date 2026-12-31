@@ -36,11 +36,12 @@ class Box:
         for m in cs:me.materials.append(m)
         me.polygons.foreach_set('material_index',np.array(ix,np.int32));me.validate();import bmesh;b=bmesh.new();b.from_mesh(me);bmesh.ops.recalc_face_normals(b,faces=b.faces);b.to_mesh(me);b.free();o=bpy.data.objects.new(name,me);sc.collection.objects.link(o);return o
 NAVY,DEEP,BLUE,SKY,CYAN,SILV,DARK,GOLD=(34,56,140),(20,34,92),(58,98,216),(134,196,250),(110,232,255),(206,214,230),(40,42,66),(226,190,104)
+HAT=[17,1.7]                                                                     # how crooked the hat of Alice sits
 def wear(who):
     """-> things on the head, things on the body"""
     h,b=Box(),Box()
     if who=='alice':
-        t=(4,17,0);R=Euler([D(v) for v in t],'XYZ').to_matrix();O_=Vector((1.7,.5,8.5));P=lambda x,y,z:tuple(O_+R@Vector((x,y,z)));B=lambda p,s,c,**k:h.box(P(*p),s,c,t,**k)      # the hat sits crooked
+        t=(4,HAT[0],0);R=Euler([D(v) for v in t],'XYZ').to_matrix();O_=Vector((HAT[1],.5,8.5));P=lambda x,y,z:tuple(O_+R@Vector((x,y,z)));B=lambda p,s,c,**k:h.box(P(*p),s,c,t,**k)      # the hat sits crooked
         B((0,0,0),(8.6,8.6,.55),NAVY);B((0,0,-.05),(9.0,9.0,.25),BLUE);B((0,0,1.9),(5.7,5.7,3.6),NAVY,taper=1.12);B((0,0,.8),(5.95,5.95,1.0),DEEP);B((0,0,1.38),(6.0,6.0,.22),SKY)
         for i in range(12):                                                      # the crown
             q=i/12*2*math.pi;r=3.35;x,y=max(-1,min(1,1.35*math.cos(q)))*r,max(-1,min(1,1.35*math.sin(q)))*r;z=3.9+(.75 if i%2 else .35);B((x,y,z),(.42,.42,1.5 if i%2 else .8),SILV)
@@ -74,9 +75,9 @@ def limb(o,at,U,F,el,to,k=1.,fat=1.):
     """a limb at `at`: upper half along U, lower half along F, it bends towards `to`"""
     U,F=unit(U),unit(F);th=math.acos(float(np.clip(U@F,-1,1)));B=unit(F-(F@U)*U+.04*(np.asarray(to)-(np.asarray(to)@U)*U));fw=el==-4.;Y=-B if fw else B;Zv=-U;Xv=np.cross(Y,Zv);global EL;EL=el;bend(o,th if fw else -th)
     return Matrix.Translation(tuple(at))@Matrix(np.stack([Xv,Y,Zv],1).tolist()).to_4x4()@Matrix.Diagonal((fat,fat,k,1))
-def knee(h,f,pole):
-    """hip, foot -> directions of thigh and shin (6 + 6 long)"""
-    d=f-h;L=np.linalg.norm(d);u=d/max(L,1e-6);k=max(1.,min(L,13.)/11.97);L=min(L/k,11.97);p=pole-(pole@u)*u;p=unit(p);x=L/2;y=math.sqrt(max(0,36-x*x));K_=h+u*x+p*y;return unit(K_-h),unit(h+u*L-K_),k
+def knee(h,f,pole,k0=1.):
+    """hip, foot -> directions of thigh and shin (6 + 6 long, k0 times longer if the knee has to bend)"""
+    d=f-h;L=np.linalg.norm(d);u=d/max(L,1e-6);k=max(k0,min(L,13.8)/11.97);L=min(L/k,11.97);p=pole-(pole@u)*u;p=unit(p);x=L/2;y=math.sqrt(max(0,36-x*x));K_=h+u*x+p*y;return unit(K_-h),unit(h+u*L-K_),k
 def frame(P,away,at=(0,0),yaw=0.,big=1.):
     """all matrices of a pose.  away: seen from behind, so left and right in the picture change places on the body"""
     s=-1 if away else 1;sq=float(P['sq']);w=1/math.sqrt(max(.3,sq));rt=P['root'];M0=Matrix.Translation((at[0]+rt[0],at[1]+rt[1],float(P['air'])))@Matrix.Rotation(D(yaw+(180 if away else 0)),4,'Z')@Matrix.Diagonal((w,w,sq,1))@Matrix.Scale(big,4)
@@ -87,9 +88,9 @@ def put(O,P,who,away=False,at=(0,0),yaw=0.,big=1.):
     M0,T,G,hip,pel,s=frame(P,away,at,yaw,big);Tn=np.array(T);slim=SLIM[who]
     for n,g in(('la',1),('ra',-1)):                                            # la is always the arm on her left; seen from behind that is the left of the picture
         U,F=[np.array([v[0]*g,-v[1],v[2]]) for v in P[n]];sh=(Tn@np.array([g*(5.5 if slim else 6),0,10,1]))[:3];sh=sh+np.array([0,0,1.])*max(0,unit(U)[2])*1.3;k=float(P['st'+n[0]] if 'st'+n[0] in P else P['stretch']);G[n]=M0@limb(O[n],sh,U,F,-4.,(0,-1,0),k,1+max(0,k-1.2)*.8)                      # a hand that reaches for the camera grows a little
-    for n,g,f,k in(('ll',1,'fl' if away else 'fr','kl' if away else 'kr'),('rl',-1,'fr' if away else 'fl','kr' if away else 'kl')):
-        h=hip+pel@np.array([g*2.,0,0]);t=np.array([s*P[f][0],-P[f][1],max(0,P[f][2])]);p=np.array([s*P[k][0],-P[k][1],P[k][2]]);U,F,k=knee(h,t,p)
-        for _ in(0,1):U,F,k=knee(h,t+np.array([0,0,1.7*math.hypot(F[0],F[1])*max(0,-F[2])]),p)                       # the edge of a tilted shoe rests on the floor
+    for n,g,f,k,e_ in(('ll',1,'fl' if away else 'fr','kl' if away else 'kr','sl' if away else 'sr'),('rl',-1,'fr' if away else 'fl','kr' if away else 'kl','sr' if away else 'sl')):
+        h=hip+pel@np.array([g*2.,0,0]);t=np.array([s*P[f][0],-P[f][1],max(0,P[f][2])]);p=np.array([s*P[k][0],-P[k][1],P[k][2]]);k0=float(P.get(e_,1.));U,F,k=knee(h,t,p,k0)
+        for _ in(0,1):U,F,k=knee(h,t+np.array([0,0,1.7*math.hypot(F[0],F[1])*max(0,-F[2])]),p,k0)                       # the edge of a tilted shoe rests on the floor
         G[n]=M0@limb(O[n],h,U,F,-6.,(-p[0]*.2,1,0) if abs(p[0])<.7 else tuple(-p),k)
     for n,o in O.items():
         q=n if n in G else 'head' if n in('eyes','hat') else 'body' if n=='bow' else None
@@ -100,8 +101,9 @@ def player(who):
 # ---------- coat tails and the curl: chains that hang on the body or the head
 class Chain:
     """a strip of n blocks.  on: body or head; at: where it hangs; dir: how it would like to lie; stiff: how much it wants that; w, l, d: width, length, thickness of a block; cols; glow"""
-    def __init__(s,on,at,dr,n,w,l,d,col,stiff=60.,grav=70.,drag=3.2,wind=(0,0,0),e=0.,tip=1.,edge=None,curl=0.,fin=0):
-        s.on,s.at,s.dr,s.n,s.w,s.l,s.d,s.stiff,s.grav,s.drag,s.wind,s.curl,s.tip=on,Vector(at),unit(dr),n,w,l,d,stiff,grav,drag,np.array(wind,float),curl,tip;s.O=[]
+    k=1.                                                                         # as large as the player who wears it
+    def __init__(s,on,at,dr,n,w,l,d,col,stiff=60.,grav=70.,drag=3.2,wind=(0,0,0),e=0.,tip=1.,edge=None,curl=0.,fin=0,cloth=False):
+        s.on,s.at,s.dr,s.n,s.w,s.l,s.d,s.stiff,s.grav,s.drag,s.wind,s.curl,s.tip=on,Vector(at),unit(dr),n,w,l,d,stiff,grav,drag,np.array(wind,float),curl,tip;s.O=[];s.cloth=cloth;s.u=s.uv=0.;s.z=None                      # cloth: a stiff plate of the skirt, it only swings out when she drops and back again
         for i in range(n):
             k=(1+(tip-1)*i/max(1,n-1) if not fin else (.5+.5*math.sin(math.pi*min(1,.12+i/n*1.25)))*(1-.55*(i/(n-1))**3));c=col[min(i,len(col)-1)];b=Box().box((0,0,-l/2),(w*k,d,l*1.12),c,e=e)
             if edge and not e:b.box((0,0,-l*.98),(w*k*1.04,d*1.25,l*.2),edge)
@@ -109,16 +111,19 @@ class Chain:
     def goal(s,G):
         """where the joints would lie without swinging"""
         M=np.array(G[s.on]);R=M[:3,:3];p=(M@np.array([*s.at,1]))[:3];Q=[p];d=s.dr.copy()
+        if s.cloth:d=unit(d+np.array([d[0],d[1],0])*s.u)
         for i in range(s.n):
             Q.append(Q[-1]+R@d*s.l)
             if s.curl:c,n=math.cos(s.curl),math.sin(s.curl);d=np.array([d[0]*c-d[2]*n,d[1],d[0]*n+d[2]*c])
         return np.array(Q),unit(R[:,0])
     def start(s,G):s.x=s.goal(G)[0];s.v=np.zeros_like(s.x)
     def step(s,G,dt,body=None):
+        if s.cloth:
+            z=G[s.on].translation.z;v=0 if s.z is None else(z-s.z)/dt;s.z=z;s.uv+=((min(1.7,max(-.35,-v/28))-s.u)*560-s.uv*24)*dt;s.u+=s.uv*dt;s.x=s.goal(G)[0];return
         g,_=s.goal(G);x0=s.x.copy();k=(s.stiff*np.linspace(1.6,.45,s.n+1))[:,None];a=(g-s.x)*k-s.v*s.drag;a[:,2]-=s.grav;a+=s.wind;s.v+=a*dt;s.x=s.x+s.v*dt;s.x[0]=g[0]
         for _ in range(3):
             for i in range(s.n):
-                d=s.x[i+1]-s.x[i];L=np.linalg.norm(d);f=(L-s.l)/max(L,1e-6)*d
+                d=s.x[i+1]-s.x[i];L=np.linalg.norm(d);f=(L-s.l*s.k)/max(L,1e-6)*d
                 if i==0:s.x[1]-=f
                 else:s.x[i]+=f/2;s.x[i+1]-=f/2
             s.x[0]=g[0]
@@ -126,32 +131,32 @@ class Chain:
             n,p,m=body;q=(s.x-p)@n;s.x+=np.maximum(0,m-q)[:,None]*n*np.r_[0,np.ones(s.n)][:,None]
         if s.on=='pelvis':                                                       # cloth lifts, but it never points up
             for i in range(s.n):
-                d=s.x[i+1]-s.x[i];h=np.hypot(d[0],d[1]);lim=-.28*s.l
-                if d[2]>lim:q=math.sqrt(max(0,s.l**2-lim**2))/max(h,1e-6);dx=np.array([d[0]*q,d[1]*q,lim])-d;s.x[i+1:]+=dx
+                d=s.x[i+1]-s.x[i];h=np.hypot(d[0],d[1]);lim=-.06*s.l*s.k
+                if d[2]>lim:q=math.sqrt(max(0,(s.l*s.k)**2-lim**2))/max(h,1e-6);dx=np.array([d[0]*q,d[1]*q,lim])-d;s.x[i+1:]+=dx
         s.x[:,2]=np.maximum(s.x[:,2],.4);s.v=(s.x-x0)/dt
     def show(s,G):
         side=unit(np.array(G[s.on])[:3,0])
         for i,o in enumerate(s.O):
-            d=unit(s.x[i+1]-s.x[i]);Z=-d;X=unit(side-(side@Z)*Z);Y=np.cross(Z,X);M=Matrix(np.stack([X,Y,Z],1).tolist()).to_4x4();M.translation=Vector(tuple(s.x[i]));o.matrix_world=M
+            d=unit(s.x[i+1]-s.x[i]);Z=-d;X=unit(side-(side@Z)*Z);Y=np.cross(Z,X);M=Matrix((np.stack([X,Y,Z],1)*s.k).tolist()).to_4x4();M.translation=Vector(tuple(s.x[i]));o.matrix_world=M
 def tails():
-    """the coat of Furina from behind: a short skirt of plates, one long tail, and two glowing fins that spread to the side; and a curl of hair on top"""
-    L=[];N3=[NAVY,NAVY,DEEP,DEEP,NAVY];FIN=[(48,86,206),(60,118,232),(74,156,246),(86,190,252),(98,216,255),(110,232,255),(134,242,255),(170,248,255),(206,252,255)]
-    for x,w,n,dx in((-3.0,2.7,3,-.34),(-1.0,2.5,4,-.12),(1.0,2.5,3,.10),(3.0,2.7,3,.30)):L.append(Chain('pelvis',(x,2.3,.5),(dx,.34,-.9),n,w,2.3,.45,N3,stiff=120,grav=80,drag=7,edge=BLUE,tip=1.2))
-    for g in(-1,1):L.append(Chain('pelvis',(g*4.2,0,.5),(g*.42,.05,-.9),2,.45,2.3,4.3,N3,stiff=150,grav=60,drag=8,edge=BLUE,tip=1.1))
-    L.append(Chain('pelvis',(-2.4,2.6,-.2),(-.62,.22,-.80),5,3.4,2.6,.4,[NAVY,NAVY,BLUE,BLUE,SKY],stiff=80,grav=60,drag=7,wind=(40,-4,4),edge=SKY,tip=.62))
-    for x,y,d,n in((-1.7,3.0,(-.95,.30,-.30),8),(-.9,3.2,(-.72,.32,-.66),9),(.1,3.1,(-.30,.30,-.95),7)):L.append(Chain('pelvis',(x,y,1.7),d,n,2.1,1.45,.32,FIN,stiff=105,grav=46,drag=8,wind=(84 if n>7 else 46,-4,6),e=.9,fin=1))
+    """the coat of Furina from behind: a short skirt of plates, a long tail and glowing fins that always stream to the right of the picture, like in the clip; and a curl of hair on top"""
+    L=[];N3=[NAVY,NAVY,DEEP];FIN=[(48,86,206),(60,118,232),(74,156,246),(86,190,252),(98,216,255),(110,232,255),(134,242,255),(170,248,255)]
+    for x,w,dx in((3.0,2.7,.30),(1.0,2.5,.10),(-1.0,2.5,-.12),(-3.0,2.7,-.34)):L.append(Chain('pelvis',(x,2.3,.5),(dx,.40,-.86),2,w,2.2,.45,N3,edge=BLUE,tip=1.2,cloth=True))
+    for g in(-1,1):L.append(Chain('pelvis',(g*4.2,0,.5),(g*.50,.05,-.86),2,.45,2.1,4.3,N3,edge=BLUE,tip=1.1,cloth=True))
+    for y,d,n,w in((2.7,(-.78,.22,-.58),6,4.6),(2.3,(-.55,.20,-.80),5,4.0)):L.append(Chain('pelvis',(-2.2,y,-.2),d,n,w,2.5,.4,[NAVY,NAVY,(40,70,180),BLUE,(74,120,232),SKY],stiff=170,grav=45,drag=11,wind=(120,-4,14),edge=SKY,tip=.6))
+    for x,y,d,n in((-1.7,3.1,(-.98,.24,.02),8),(-1.0,3.4,(-.90,.26,-.36),9),(.0,3.2,(-.55,.26,-.80),7)):L.append(Chain('pelvis',(x,y,1.7),d,n,2.7,1.5,.32,FIN,stiff=210,grav=30,drag=12,wind=(150 if n>7 else 90,-4,26 if n<9 else 6),e=.9,fin=1))
     return L
 HAIR=(92,64,60)
 def curl():return [Chain('head',(-1.6,-2.6,8.2),(-.45,-.15,.9),6,.55,.95,.5,[HAIR],stiff=420,grav=20,drag=9,curl=.46)]
-def swing(C,shot,away,upto,at=(0,0),every=2):
+def swing(C,shot,away,upto,at=(0,0),every=2,big=1.):
     """lets the chains run along with the dance and keeps their places for every picture -> [picture][chain] joints"""
     R=DA.run(shot);n=int(round(-R['t0']*DA.FPS*DA.SUB));dt=R['dt']*every;out=[];f=lambda x:{k:v[x] for k,v in R.items() if k not in('t0','dt')}
-    first=frame(f(0),away,at)[2]
-    for c in C:c.start(first)
+    first=frame(f(0),away,at,0.,big)[2]
+    for c in C:c.k=big;c.start(first)
     for _ in range(300):
         for c in C:c.step(first,dt,back(first) if c.on=='pelvis' and away else None)
     for x in range(0,min(len(R['sq']),n+(upto+1)*DA.SUB+1),every):
-        G=frame(f(x),away,at)[2];b=back(G)
+        G=frame(f(x),away,at,0.,big)[2];b=back(G)
         for c in C:c.step(G,dt,b if c.on=='pelvis' and away else None)
         if x>=n and (x-n)%DA.SUB==0:out.append([c.x.copy() for c in C])
     return out
