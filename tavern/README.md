@@ -1,12 +1,12 @@
-# The dance in a Minecraft tavern
+# The dance in a Minecraft hall
 
-The same dance, camera and cuts as `../furina`, moved to a Minecraft place: a tavern with double doors that open to a village, like the bar of the original "Randy Marsh dance". Everybody has the face of their own skin (painted eyes, nothing added), Alice wears her usual skin. Result: `../alice-tavern.mp4` (1920x1080, 60 pictures a second, 34.25 s).
+The same dance poses, camera and cuts as `../furina`, moved to a Minecraft place: a big hall whose gate opens to a village. The gate is as large and as far away as in the clip. She leaves in hops: always forward, and her feet stay on the floor while she holds a pose. The friends stand at the sides, turned towards her, and their heads follow her. Everybody has the face of their own skin (painted eyes, nothing added), Alice wears her usual skin. Result: `../alice-tavern.mp4` (1920x1080, 60 pictures a second, 34.25 s).
 
 | file | what it does |
 |---|---|
 | `cast.py` | the players with their own skins; paints starsee36 (a Roblox avatar) as a Minecraft skin with the avatar's eyes and glasses |
-| `place.py` | the place, built from blocks: tavern, bar, doors, meadow, trees, village house, sky |
-| `draw.py` | draws Alice in the close shot, what is behind her, and the hall |
+| `place.py` | the place, built from blocks: hall, gate, wall of the close shot, meadow, trees, village houses, sky |
+| `draw.py` | draws Alice in the close shot, what is behind her, and the hall; the way she leaves and the friends are here too |
 | `movie.py` | puts everything together with the song |
 
 The block textures are Minecraft's own and belong to Mojang, so they are not in this repository. They come from the npm package `minecraft-assets` 1.19.0 (version 1.21.11); `MC` has to point to its folder `data/1.21.11`.

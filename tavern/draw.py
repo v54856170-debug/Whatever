@@ -2,6 +2,16 @@
 from place import *
 WHAT=sys.argv[1] if __name__=='__main__' else ''
 SUN,WARM=(1,.95,.86),(1,.66,.34)
+# ---------- how she leaves: the poses are those of the dance, but she only moves on while she hops (the moments between the poses of the clip), always forward, and her feet stay where they are while she holds a pose
+WAY=[(0,(11.,-7.)),(3.6,(10.4,-2.5)),(12.2,(10.4,-2.5)),(17.2,(8.6,4.5)),(26.8,(8.6,4.5)),(31.8,(6.4,13.)),(39.2,(6.0,14.5)),(44.6,(4.4,23.)),(51.6,(4.4,23.)),(56.2,(2.6,31.))]
+_pose=DA.pose
+def pose(shot,i,late=0.):
+    P=_pose(shot,i,late)
+    if shot=='B':
+        f=i/DA.FPS*DA.K;h=P['hip'][2];lo=min(max(q[2],h-13.75+.5*max(0,abs(q[0])-3)) for q in(P['fl'],P['fr']));P['air']=-DA.BIG['B']*float(P['sq'])*max(0,lo)*float(np.interp(f,(28.5,30.5,38.5,40.5),(1,0,0,1)))             # in the held poses she stands on the floor; only the jump leaves it
+        P['root']=DA.through([a for a,_ in WAY],[b for _,b in WAY],[i/DA.FPS*DA.K])[0]
+    return P
+DA.pose=pose
 def lamp(p,e,root=None,r_=4):d=bpy.data.lights.new('lamp','POINT');d.energy=e;d.color=WARM;d.shadow_soft_size=r_;o=bpy.data.objects.new('lamp',d);sc.collection.objects.link(o);o.location=p;o.parent=root;return o
 def alice(out,pics,W,H,sp):
     O=player('ali');camera('A');wd.cycles.sampling_method='NONE'
@@ -10,30 +20,32 @@ def alice(out,pics,W,H,sp):
     RR.go(out,pics,W,H,sp,each,RR.fast('A'))
 SINK=np.polyfit(np.arange(0,48,4.),[-16,0,15,30,44,57,70,82,94,106,117,127],3);HALF=np.polyfit(np.arange(0,48,4.),[470,462,455,446,437,429,422,415,410,406,403,400],3)         # measured in the clip, see ../furina/film.py
 def back(out,pics,W,H,sp):
-    root,L=bar();camera('A');d=OY-BS+22.6
-    for p in L:lamp(p,40000,root)
-    light('AREA',(0,80,40),230000,(1,.96,.90),size=90,loc=(20,-120,70));bg.inputs[0].default_value=(1,.90,.80,1);bg.inputs[1].default_value=.30;quick()
+    root,L=bar();camera('A');d=OY-9*BS+22.6
+    for p in L:lamp(p,20000,root)
+    light('AREA',(0,92,36),420000,(1,.95,.86),size=80,loc=(30,-130,120));bg.inputs[0].default_value=(1,.92,.84,1);bg.inputs[1].default_value=.42;quick()
     def each(i):
         f=i/DA.FPS*DA.K;s=np.polyval(HALF,0)/np.polyval(HALF,f);root.location=(0,d*(s-1),-(np.polyval(SINK,f)-np.polyval(SINK,0))/575*d*s)
     RR.go(out,pics,W,H,sp,each)
-WHERE=dict(minimummin9497=dict(at=(-37.2,-1),yaw=18,big=1.),octoxxxy=dict(at=(-35.6,27),yaw=22,big=1.12),starsee36=dict(at=(26,34),yaw=-14,big=1.10),lumpain=dict(at=(42.5,12),yaw=-20,big=1.04))
-_=((.16,.03,-1),(.10,.12,-1));ARMS_=dict(minimummin9497=(_,_),octoxxxy=(_,_),starsee36=(((.30,.18,-.95),(-.62,.72,.06)),((.30,.10,-.95),(-.62,.76,-.10))),lumpain=(_,_))
+# where they stand, which way the body looks (towards her), size; upper arm and forearm of both arms (outwards, forwards, up); how strongly the head follows her
+WHO=dict(minimummin9497=dict(at=(-45,20),yaw=42,big=1.06,arms=(((.12,.02,-1),(.05,.10,-1)),((.12,.06,-1),(.02,.22,-1))),head=.8,ph=.0),octoxxxy=dict(at=(-47,60),yaw=30,big=1.06,arms=(((.24,-.02,-1),(.10,.10,-1)),((.24,-.02,-1),(.10,.10,-1))),head=.9,ph=.35),
+    starsee36=dict(at=(45,64),yaw=-34,big=1.10,arms=(((.13,-.03,-1),(.08,.10,-1)),((.13,.05,-1),(.06,.20,-1))),head=.9,ph=.6),lumpain=dict(at=(50,24),yaw=-46,big=1.06,arms=(((.14,.02,-1),(.06,.12,-1)),((.14,.02,-1),(.06,.12,-1))),head=.8,ph=.82))
 def friends(FR,f):
-    """they stand and watch and breathe, one breath in a round, so the rounds join"""
-    for i,(who,O) in enumerate(FR.items()):
-        w=WHERE[who];b=math.sin(2*math.pi*(f/56*1.+i*.27));q=math.sin(2*math.pi*(f/56*1.+i*.27-.12));L,R_=ARMS_[who]
-        P={n:np.array(v,float) for n,v in dict(hip=(.10*b,0,12+.05*b),sq=1+.006*b,torso=(1,.35*b,0),head=(3+.8*q,.5*q,0),la=L,ra=R_,stretch=1.,fl=(-2.05,0,0),fr=(2.05,0,0),kl=(-.3,1,0),kr=(.3,1,0),air=0.,root=(0,0)).items()};put(O,P,who,False,w['at'],w['yaw'],w['big'])
+    """they watch her leave: turned towards her, the head follows her a moment later, the weight goes slowly from one leg to the other; everything fits into one round"""
+    at=lambda g:DA.through([a for a,_ in WAY],[b for _,b in WAY],[min(56,max(0,g))])[0]
+    for who,O in FR.items():
+        w=WHO[who];a=2*math.pi*(f/56+w['ph']);b,c=math.sin(a),math.sin(a-.6);x,y=np.mean([at(f-q) for q in(1,3,5,7)],0);t=math.degrees(math.atan2(x-w['at'][0],w['at'][1]-y))-w['yaw'];t=max(-62,min(62,t))*w['head'];br=math.sin(2*a+1)
+        P={n:np.array(v,float) for n,v in dict(hip=(.28*b,0,12-.03*abs(b)+.03*br),sq=1+.004*br,torso=(1.,-1.1*b,t*.10),head=(2+.7*br,1.6*c,t*.90),la=w['arms'][0],ra=w['arms'][1],stretch=1.,fl=(-2.1,0,0),fr=(2.1,-.4,0),kl=(-.3,1,0),kr=(.3,1,0),air=0.,root=(0,0)).items()};put(O,P,who,False,w['at'],w['yaw'],w['big'])
 def quick():
     """soft shadows from the surroundings instead of light that jumps from wall to wall"""
-    cy.max_bounces=12;cy.transparent_max_bounces=12;cy.diffuse_bounces=1;cy.glossy_bounces=1;cy.use_light_tree=False;cy.light_sampling_threshold=.05;wd.cycles.sampling_method='NONE';cy.use_adaptive_sampling=False;cy.use_fast_gi=True;cy.fast_gi_method='REPLACE';cy.ao_bounces_render=1;wd.light_settings.ao_factor=1.;wd.light_settings.distance=60
+    cy.max_bounces=2;cy.transparent_max_bounces=24;cy.diffuse_bounces=1;cy.glossy_bounces=1;cy.use_light_tree=False;cy.light_sampling_threshold=.05;wd.cycles.sampling_method='NONE';cy.use_adaptive_sampling=False;cy.use_fast_gi=True;cy.fast_gi_method='REPLACE';cy.ao_bounces_render=1;wd.light_settings.ao_factor=1.;wd.light_settings.distance=60
 def hall(out,pics,W,H,sp):
-    r.film_transparent=False;L=room();clouds,OUT=meadow();D_=[leaf(-1),leaf(1)];O=player('ali');FR={n:player(n) for n in WHERE};camera('B')
-    for p in L:lamp(p,36000)
-    a,b=[bpy.data.collections.new(n) for n in('outside','inside')]                 # two suns: a low one that falls in through the door, and one that lights the meadow from our side
+    r.film_transparent=False;L=room();clouds,OUT=meadow();D_=[leaf(-1),leaf(1)];O=player('ali');FR={n:player(n) for n in WHO};camera('B')
+    for p in L:lamp(p,26000)
+    a,b=[bpy.data.collections.new(n) for n in('outside','inside')]                 # two suns: a low one that falls in through the gate, and one that lights the village from our side
     for o in sc.objects:
         if o.type=='MESH' and o.name not in('sky','clouds'):(a if o in OUT else b).objects.link(o)
-    s=light('SUN',(-.16,-.86,-.40),8.5,(1,.86,.62),ang=.04);s.light_linking.receiver_collection=b;s.light_linking.blocker_collection=b;s=light('SUN',(.55,.62,-.62),4.4,(1,.93,.80),ang=.04);s.light_linking.receiver_collection=a;s.light_linking.blocker_collection=a
-    light('AREA',(0,40,20),125000,(1,.95,.88),size=80,loc=(-50,-120,70));light('AREA',(0,40,0),60000,(.86,.93,1),size=36,loc=(OX,96,44));bg.inputs[0].default_value=(.93,.95,1,1);bg.inputs[1].default_value=.55;quick()
+    s=light('SUN',(-.10,-.88,-.40),4.6,(1,.90,.73),ang=.03);s.light_linking.receiver_collection=b;s.light_linking.blocker_collection=b;s=light('SUN',(.50,.62,-.62),4.6,(1,.95,.86),ang=.04);s.light_linking.receiver_collection=a;s.light_linking.blocker_collection=a
+    light('AREA',(0,60,16),420000,(1,.96,.90),size=130,loc=(-40,-150,130));light('AREA',(0,OY,60),300000,(1,.95,.88),size=120,loc=(0,OY-150,190));bg.inputs[0].default_value=(.96,.95,.97,1);bg.inputs[1].default_value=.60;quick()
     def each(i):
         f=i/DA.FPS*DA.K;q=angle(f);D_[0].rotation_euler[2]=D(q);D_[1].rotation_euler[2]=D(-q);clouds.location=(f*.7,0,0);put(O,DA.pose('B',i),'ali',True,big=DA.BIG['B']);friends(FR,f)
     RR.go(out,pics,W,H,sp,each,RR.fast('B'))

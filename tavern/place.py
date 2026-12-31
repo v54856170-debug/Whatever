@@ -1,8 +1,8 @@
-"""The place: a Minecraft tavern whose door opens to a meadow with a path, trees and a village house.  Built from blocks on a grid with the textures of the game itself.
+"""The place: a big Minecraft hall whose gate opens to a village: the gate is as large and as far away as the one in the clip.  Built from blocks on a grid with the textures of the game itself.
 The textures are not in this repository (they belong to Mojang): take them from the npm package minecraft-assets (npm pack minecraft-assets@1.19.0) and set MC=.../minecraft-assets/data/1.21.11"""
 from cast import *
 MC=os.environ.get('MC') or HERE+'/mc'
-BS=20.;PX=BS/16;OX,OY=-3.,100.                                                 # size of a block and of one of its pixels; block (0,0,0) begins at OX,OY,0; the back wall is row j=0, the room j<0, the meadow j>0
+BS=20.;PX=BS/16;OX,OY=-3.,272.                                                 # size of a block and of one of its pixels; block (0,0,0) begins at OX,OY,0; the back wall is row j=0, the room j<0, the meadow j>0
 GRASS,LEAF,BIRCH=(145,189,89),(119,171,47),(128,167,85)
 MT={}
 def mat(n,tint=None,e=0.,rough=.9,spec=.12,folder='blocks'):
@@ -14,7 +14,12 @@ def mat(n,tint=None,e=0.,rough=.9,spec=.12,folder='blocks'):
     if e:L.new(c,b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value=e
     if im.channels==4 and n!='grass_block_side_overlay' or n.endswith('overlay'):
         o=next(q for q in N if q.type=='OUTPUT_MATERIAL');s=N.new('ShaderNodeMixShader');tr=N.new('ShaderNodeBsdfTransparent');g=N.new('ShaderNodeMath');g.operation='GREATER_THAN';g.inputs[1].default_value=.4;L.new(t.outputs[1],g.inputs[0]);L.new(g.outputs[0],s.inputs[0]);L.new(tr.outputs[0],s.inputs[1]);L.new(b.outputs[0],s.inputs[2]);L.new(s.outputs[0],o.inputs[0])
-    m['size']=list(im.size);MT[k]=m;return m
+    # air: what is far away gets paler, in the hall a little, outside more and bluer
+    o=next(q for q in N if q.type=='OUTPUT_MATERIAL');sh=o.inputs[0].links[0].from_socket;cd=N.new('ShaderNodeCameraData');lp=N.new('ShaderNodeLightPath');rg=N.new('ShaderNodeValToRGB');rg.color_ramp.elements[0].position=.05;rg.color_ramp.elements[0].color=(.90,.80,.62,1);rg.color_ramp.elements[1].position=.32;rg.color_ramp.elements[1].color=(.70,.84,1,1);dv=N.new('ShaderNodeMath');dv.operation='DIVIDE';dv.inputs[1].default_value=2000;L.new(cd.outputs[2],dv.inputs[0]);L.new(dv.outputs[0],rg.inputs[0])
+    cu=N.new('ShaderNodeMapRange');cu.inputs[1].default_value=200;cu.inputs[2].default_value=1500;cu.inputs[3].default_value=0;cu.inputs[4].default_value=.42;L.new(cd.outputs[2],cu.inputs[0]);ml=N.new('ShaderNodeMath');ml.operation='MULTIPLY';L.new(cu.outputs[0],ml.inputs[0]);L.new(lp.outputs[0],ml.inputs[1]);em=N.new('ShaderNodeEmission');L.new(rg.outputs[0],em.inputs[0]);em.inputs[1].default_value=.85;mx=N.new('ShaderNodeMixShader')
+    if im.channels==4 and n!='grass_block_side_overlay':L.new(sh,mx.inputs[1]);ml2=N.new('ShaderNodeMath');ml2.operation='MULTIPLY';L.new(ml.outputs[0],ml2.inputs[0]);L.new(g.outputs[0],ml2.inputs[1]);L.new(ml2.outputs[0],mx.inputs[0])
+    else:L.new(sh,mx.inputs[1]);L.new(ml.outputs[0],mx.inputs[0])
+    L.new(em.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],o.inputs[0]);m['size']=list(im.size);MT[k]=m;return m
 class Faces:
     """collects squares per material and makes one object of them"""
     def __init__(s):s.d={}
@@ -106,12 +111,16 @@ def picture(F,n,x,y,z,w,h,face='n'):
 def pane(F,x0,x1,y,z0,z1):F.box((x0,y-PX,z0),(x1,y+PX,z1),mat('glass',rough=.2,spec=.5),{'*':(0,0,16,16),'u':(0,0,16,1),'d':(0,0,16,1),'e':(0,0,1,16),'w':(0,0,1,16)})
 OPEN_=[(-2,0),(3.5,0),(5,3),(8,11),(12,29),(18,43),(20,48),(24,56),(28,65),(32,71),(40,77),(55,82),(60,83)]        # how far the door is open, read off the clip
 def angle(f):q=np.linspace(-1.6,1.6,33);w=np.exp(-q*q/1.2);return float((np.interp(f+q,[a for a,_ in OPEN_],[b for _,b in OPEN_])*w).sum()/w.sum())
+GW,GH=3,8                                                                     # a wing of the gate: blocks wide and high
 def leaf(g):
-    """one oak door; g=-1 the left one, 1 the right one"""
-    root=bpy.data.objects.new('hinge',None);sc.collection.objects.link(root);root.location=(OX-g*0+(-BS if g<0 else BS),OY+3*PX,0);F=Faces();x0,x1=(0,BS) if g<0 else(-BS,0)
-    for k,n in enumerate(('oak_door_bottom','oak_door_top')):
-        m=mat(n);A,B=((0,0,16,16),(16,0,0,16)) if g<0 else((16,0,0,16),(0,0,16,16));F.box((x0,0,k*BS),(x1,3*PX,(k+1)*BS),m,{'n':A,'s':B,'e':(0,0,3,16),'w':(0,0,3,16),'u':(0,0,16,3),'d':(0,13,16,16)},'u' if k==0 else 'd')
-    F.make('door',root);return root
+    """a wing of the gate, hung at its outer edge; g=-1 the left one, 1 the right one: a frame of dark oak, planks with iron bands, a row of small windows"""
+    root=bpy.data.objects.new('hinge',None);sc.collection.objects.link(root);root.location=(OX+g*GW*BS,OY+3*PX,0);F=Faces();x=0 if g<0 else -GW*BS;T=5*PX;pl,fr,tr,wi=mat('spruce_planks'),mat('dark_oak_log'),mat('spruce_trapdoor'),mat('oak_trapdoor')
+    for i in range(GW):
+        for k in range(GH):
+            m=wi if k in(3,6) else tr;F.box((x+i*BS,PX,k*BS),(x+(i+1)*BS,T-PX,(k+1)*BS),m,{'*':(0,0,16,16)},'wedu')
+    for a,b in((0,4*PX),(GW*BS-4*PX,GW*BS)):F.box((x+a,0,0),(x+b,T,GH*BS),fr)
+    for z in(0,2*BS+13*PX,5*BS+13*PX,GH*BS-4*PX):F.box((x+4*PX,.3,z),(x+GW*BS-4*PX,T-.3,z+4*PX),pl)
+    F.make('wing',root);return root
 def noise(i,j,s,r=np.random.default_rng(8).random((64,64))):
     x,y=i/s,j/s;a,b=math.floor(x),math.floor(y);u,v=x-a,y-b;u,v=u*u*(3-2*u),v*v*(3-2*v);g=lambda p,q:r[p%64,q%64];return(g(a,b)*(1-u)+g(a+1,b)*u)*(1-v)+(g(a,b+1)*(1-u)+g(a+1,b+1)*u)*v
 def tree(w,i,j,k,h,n='oak_log',lf='leaves',r=np.random.default_rng(3)):
@@ -121,8 +130,22 @@ def tree(w,i,j,k,h,n='oak_log',lf='leaves',r=np.random.default_rng(3)):
             for y in range(-s,s+1):
                 if abs(x)==s and abs(y)==s and (dz>=h or r.random()<.5):continue
                 if (i+x,j+y,k+dz) not in w.c:w.set(i+x,j+y,k+dz,lf)
+def house(w,H,a,b):
+    """a small village house beside the path"""
+    for i in range(a-1,a+6):
+        for j in range(b-1,b+6):
+            H[i,j]=0;w.cut((i,i),(j,j),(0,4))
+            if a<=i<a+5 and b<=j<b+5:w.set(i,j,-1,'cobblestone')
+            else:w.set(i,j,-1,'grass')
+    w.fill((a,a+4),(b,b+4),(0,0),'cobblestone');w.fill((a,a+4),(b,b+4),(1,2),'oak_planks')
+    for i in(a,a+4):
+        for j in(b,b+4):w.fill((i,i),(j,j),(0,2),'oak_log')
+    for q in range(3):w.fill((a-1+q,a+5-q),(b-1,b+5),(3+q,3+q),'spruce_planks')
+    for q,k in((2,0),(2,1),(1,1),(3,1)):
+        if q!=2 and k==0:continue
+        w.cut((a+q,a+q),(b,b),(k,k));w.set(a+q,b+1,k,'dark_oak_planks')
 def meadow():
-    w=World();F=Faces();rn=np.random.default_rng(6);H={};mid=lambda j:round(-.5+1.8*math.sin(max(0,j-6)*.13)*1.6)
+    w=World();F=Faces();rn=np.random.default_rng(6);H={};mid=lambda j:round(-.5+1.8*math.sin(max(0,j-4)*.12)*1.7)
     for j in range(1,64):
         for i in range(-13-j//2,14+j//2):
             far=max(0,(j-30)/20)+max(0,(abs(i+.5)-9)/10)*min(1,j/12);h=int(round((noise(i,j,7)*2.2-.5)*min(1.3,far)+far*far*.25));H[i,j]=h;p=-1<=i-mid(j)<=(0 if j>1 else 0) and j<34 and h<2;w.set(i,j,h-1,'path' if p else 'grass')
@@ -131,17 +154,9 @@ def meadow():
                 x,y=OX+(i+.5)*BS,OY+(j+.5)*BS;u=rn.random()
                 if u<.20:plant(F,'short_grass',x,y,GRASS,h*BS)
                 elif u<.30:plant(F,('poppy','dandelion','oxeye_daisy','cornflower')[int(rn.integers(4))],x,y,None,h*BS)
-    for i,j,h,b in((-10,10,5,0),(9,11,5,0),(-6,20,5,1),(12,17,6,1),(-13,19,5,0),(9,29,5,0),(-11,30,5,0),(15,30,6,0),(-18,29,6,0),(-7,38,5,0),(4,43,5,1),(12,40,6,0),(19,38,6,0),(-15,42,6,1),(8,52,6,0),(-9,52,6,0),(16,54,6,0),(-22,49,6,0),(25,49,6,0),(0,58,5,0)):
+    for i,j,h,b in((-9,6,5,0),(8,9,5,0),(-10,17,5,1),(11,20,6,1),(5,17,5,0),(-14,26,5,0),(-7,33,5,0),(14,31,6,0),(-18,33,6,0),(-3,41,5,0),(4,44,5,1),(12,42,6,0),(19,40,6,0),(-13,44,6,1),(8,54,6,0),(-9,54,6,0),(16,56,6,0),(-22,51,6,0),(25,51,6,0),(0,60,5,0)):
         if (i,j) in H:tree(w,i,j,H[i,j],h,*(('birch_log','birch_leaves') if b else('oak_log','leaves')))
-    # a small village house beside the path
-    a,b=-4,27
-    for i in range(a,a+5):
-        for j in range(b,b+5):H[i,j]=0;w.cut((i,i),(j,j),(0,4));w.set(i,j,-1,'cobblestone')
-    w.fill((a,a+4),(b,b+4),(0,0),'cobblestone');w.fill((a,a+4),(b,b+4),(1,2),'oak_planks')
-    for i in(a,a+4):
-        for j in(b,b+4):w.fill((i,i),(j,j),(0,2),'oak_log')
-    for q in range(3):w.fill((a-1+q,a+5-q),(b-1,b+5),(3+q,3+q),'spruce_planks')
-    w.cut((a+2,a+2),(b,b),(0,1));w.set(a+2,b+1,1,'dark_oak_planks');w.set(a+2,b+1,0,'dark_oak_planks');w.cut((a,a),(b+2,b+2),(1,1))
+    for a,b in((-6,12),(4,27),(-5,48)):house(w,H,a,b)
     OUT=[w.make('meadow'),F.make('flowers')]
     # sky and clouds
     n=256;im=bpy.data.images.new('sky',4,n);t=np.linspace(0,1,n)[:,None];c=np.array([206,226,255])*(1-t)**1.6+np.array([110,164,255])*(1-(1-t)**1.6);a_=np.ones((n,4,4),np.float32);a_[...,:3]=(c/255)[:,None];im.pixels.foreach_set(a_.ravel());im.pack();m=bpy.data.materials.new('sky');m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links;b_=next(q for q in N if q.type=='BSDF_PRINCIPLED');N.remove(b_);e=N.new('ShaderNodeEmission');tx=N.new('ShaderNodeTexImage');tx.image=im;tx.extension='EXTEND';L.new(tx.outputs[0],e.inputs[0]);e.inputs[1].default_value=1.15;L.new(e.outputs[0],next(q for q in N if q.type=='OUTPUT_MATERIAL').inputs[0]);m['size']=[4,n]
@@ -151,57 +166,36 @@ def meadow():
         x,y,s=rc.uniform(-900,900),rc.uniform(1500,1900),36
         for q in range(int(rc.integers(3,8))):C.box((round(x/s+rc.integers(-3,4))*s,y,560+0*q),(s*int(rc.integers(2,5)),s*int(rc.integers(1,4)),14),(250,252,255),e=1.)
     c=C.make('clouds');c.visible_shadow=False;return c,OUT
-W0,W1=-4,3                                                                     # first and last column of blocks inside the room
+W0,W1=-12,11                                                                   # first and last column of blocks inside the hall
 def room():
-    """the tavern as the second shot sees it: back wall with the door, side walls, beams, lanterns"""
-    w=World();ax={};fr={};F=Faces();T=4
-    w.fill((W0-1,W1+1),(-10,0),(-1,-1),'oak_planks')
-    w.fill((W0-1,W1+1),(0,0),(0,T-1),'spruce_planks');w.fill((W0-1,W0-1),(-10,-1),(0,T-1),'spruce_planks');w.fill((W1+1,W1+1),(-10,-1),(0,T-1),'spruce_planks')
-    for i in(W0-1,W1+1):w.fill((i,i),(-10,-1),(0,0),'cobblestone')
-    for i in range(W0,W1+1):w.set(i,0,0,'cobblestone')
-    for i in(W0,-2,1,W1):w.fill((i,i),(0,0),(0,T-1),'oak_log')
-    for i in range(W0,W1+1):w.set(i,0,3,'oak_log');ax[i,0,3]='x'
-    w.fill((W0-1,W1+1),(-10,0),(T,T),'dark_oak_planks')
-    for j in(-2,-5,-8):
-        for i in range(W0,W1+1):w.set(i,j,T-1,'dark_oak_log');ax[i,j,T-1]='x'
-        for i in(W0-1,W1+1):w.fill((i,i),(j,j),(0,T-1),'oak_log')
-    w.cut((-1,0),(0,0),(0,2))                                                  # the door with a window above it, and a window on each side
-    for i in(-1,0):pane(F,OX+i*BS,OX+(i+1)*BS,OY+BS/2,2*BS,3*BS)
-    for i in(-3,2):
-        w.cut((i,i),(0,0),(1,2))
-        for k in(1,2):pane(F,OX+i*BS,OX+(i+1)*BS,OY+BS/2,k*BS,(k+1)*BS)
-    # furniture along the walls
-    w.set(W0,-1,0,'barrel');w.set(W0,-1,1,'barrel');fr[W0,-1,1]=('n',mat('barrel_top'));fr[W0,-1,0]=('n',mat('barrel_top'));w.set(W0,-2,0,'barrel')
-    w.set(W1,-1,0,'bookshelf');w.set(W1,-1,1,'bookshelf');w.set(W1,-2,0,'bookshelf');w.set(W1,-2,1,'bookshelf');w.set(W1,-3,0,'table')
-    w.make('room',ax,fr)
-    L=[lantern(F,OX+(i+.5)*BS,OY+(j+.5)*BS,3*BS,c) for i,j,c in((-2,-2,1),(1,-2,1))]
-    picture(F,'kebab',OX+W0*BS,OY-4*BS,1.3*BS,1,1,'e')
-    # the edge of the bar in front, with a few bottles on it: where the clip has its table, and the bar of the original scene
-    pl=mat('dark_oak_planks');F.box((-60,-60,3.4),(60,-35.2,5.0),pl);F.box((-60,-35.6,1.),(60,-35.2,3.4),pl)
-    for k,x,y,q in(('honey_bottle',-10.4,-45,8),('potion',-7.9,-44,-10),('honey_bottle',-5.4,-45.5,4)):sprite(F,k,x,y,5.0,.20,q)
+    """the hall as the second shot sees it: the back wall with the gate, pillars, tall windows, lanterns; roof and side walls are outside of the picture"""
+    w=World();F=Faces();T=11;n0=-19;fl=mat('spruce_planks',rough=.62,spec=.10)
+    for i in range(W0-1,W1+2):
+        for j in range(n0,1):F.add(fl,[(OX+i*BS,OY+j*BS,0),(OX+(i+1)*BS,OY+j*BS,0),(OX+(i+1)*BS,OY+(j+1)*BS,0),(OX+i*BS,OY+(j+1)*BS,0)],(0,0,16,16))
+    w.fill((W0-1,W1+1),(0,0),(0,T-1),'oak_planks');w.fill((W0-1,W1+1),(0,0),(0,1),'stone_bricks');w.fill((W0-1,W0-1),(n0,-1),(0,T-1),'oak_planks');w.fill((W1+1,W1+1),(n0,-1),(0,T-1),'oak_planks');w.fill((W0-1,W1+1),(n0,0),(T,T),'dark_oak_planks')
+    w.cut((-GW,GW-1),(0,0),(0,GH-1))
+    for i in(-GW-1,GW,-GW-5,GW+4,-GW-9,GW+8):w.fill((i,i),(-1,-1),(1,T-1),'dark_oak_log');w.set(i,-1,0,'stone_bricks')            # pillars
+    for a in(-GW-4,-GW-8,GW+1,GW+5):                                           # tall windows between them
+        w.cut((a+1,a+1),(0,0),(2,6))
+        for k in range(2,7):pane(F,OX+(a+1)*BS,OX+(a+2)*BS,OY+BS/2,k*BS,(k+1)*BS)
+    w.set(-GW-4,-1,0,'barrel');w.set(-GW-4,-1,1,'barrel');w.set(-GW-3,-1,0,'barrel');w.set(GW+3,-1,0,'hay');w.set(GW+3,-1,1,'hay');w.set(GW+2,-1,0,'hay')
+    w.make('hall',{});L=[]
+    for i in(-GW-1,GW):                                                        # a lantern on each side of the gate, on a short arm
+        x=OX+(i+.5)*BS;y=OY-1.62*BS;F.box((x-2*PX,OY-2.1*BS,4.2*BS-3*PX),(x+2*PX,OY-BS,4.2*BS),mat('dark_oak_planks'));L.append(lantern(F,x,y,4.2*BS-3*PX,1))
     F.make('things');return L
 def bar():
-    """what is behind Alice in the close shot: the other end of the tavern, with barrels, shelves full of bottles, books and lanterns; everything hangs on one root, because it sinks and moves away slowly like the wall in the clip"""
-    root=bpy.data.objects.new('bar',None);sc.collection.objects.link(root);w=World();ax={};fr={};F=Faces();T=5;top=mat('barrel_top')
-    w.fill((-8,7),(-1,-1),(-1,T-1),'spruce_planks');w.fill((-8,7),(-7,-2),(T,T),'dark_oak_planks');w.fill((-8,7),(-7,-2),(-1,-1),'oak_planks')
-    for i in(-6,-2,1,5):w.fill((i,i),(-1,-1),(0,T-1),'oak_log')
-    for j in(-2,-5):
-        for i in range(-8,8):w.set(i,j,T-1,'dark_oak_log');ax[i,j,T-1]='x'
-    for i in(-5,-4,-3,2,3,4):
-        for k in(0,1):
-            if (i,k) in((-3,1),(2,1)):continue
-            w.set(i,-2,k,'barrel');fr[i,-2,k]=('n',top)
-    for i in(-7,6):w.fill((i,i),(-2,-2),(0,3),'bookshelf')
-    for i in(-3,2):w.set(i,-2,1,'bookshelf')
-    pl=mat('oak_planks');tr=mat('spruce_planks');rn=np.random.default_rng(4)
-    for a,b in((-5,-2),(2,5)):
-        for z in(2.02*BS,2.95*BS):
-            x0,x1=OX+a*BS,OX+b*BS;y0,y1=OY-1.6*BS,OY-BS
-            if z>2.5*BS:F.box((x0,y0,z-2*PX),(x1,y1,z),pl,{'n':(0,0,48,2)})
-            n=8
-            for q in range(n):
-                k='potion honey_bottle glass_bottle honey_bottle potion bowl bread honey_bottle'.split()[int(rn.integers(8))];x=x0+(q+.5)*(x1-x0)/n;sprite(F,k,x,y0+5+rn.random()*3,z,.42 if k!='bread' else .4,float(rn.uniform(-20,20)))
-    picture(F,'match',OX-BS,OY-BS,2*BS,2,2)
-    L=[lantern(F,OX+(i+.5)*BS,OY+(j+.5)*BS,4*BS,c) for i,j,c in((-4,-3,3),(3,-3,3))]
-    for o in(w.make('bar',ax,fr),F.make('bar things')):o.parent=root
-    return root,L
+    """what is behind Alice in the close shot: the wall at the other end of the hall, with a big diamond of light and dark wood where the clip has its star; it hangs on a root, because it sinks and moves away slowly like the wall in the clip"""
+    root=bpy.data.objects.new('bar',None);sc.collection.objects.link(root);w=World();F=Faces();y=OY-9*BS;q=PX*16
+    c=2.
+    tex=dict(a='spruce_planks',b='dark_oak_planks',c='oak_planks',d='stripped_oak_log',e='gold_block')
+    N=2                                                                        # the pattern is made of half blocks
+    for i in range(-20,20):
+        for k in range(-4,24):
+            u,v=abs(i+.5)/N,abs(k+.5-c*N)/N;d=u*.80+v*1.25;n='d' if d<1.2 else 'b' if d<1.6 else 'c' if d<3.1 else 'b' if d<3.55 else 'a'
+            z=0 if n=='a' else -1.2*PX if n in'cd' else -2.4*PX;h=BS/N;F.box((i*h,y+z,k*h),((i+1)*h,y+4*PX,(k+1)*h),mat(tex[n]),{'*':((i%2)*8,8-(k%2)*8,(i%2)*8+8,16-(k%2)*8)},'s')
+    for g in(-1,1):
+        x=g*5.6*BS;F.box((x-BS/2,y-BS*.8,-20),(x+BS/2,y,12*BS),mat('spruce_log'),{'*':(0,0,16,232)},'su')
+    F.box((-10*BS,y-BS*1.2,5.6*BS),(10*BS,y,6.6*BS),mat('dark_oak_planks'))
+    L=[]
+    for g in(-1,1):L.append(lantern(F,g*3.75*BS,y-.7*BS,5.6*BS,20))
+    F.make('bar').parent=root;return root,L
