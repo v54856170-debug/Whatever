@@ -6,13 +6,24 @@ from multiprocessing import Pool
 cv2.setNumThreads(1);W,H=1920,1080;Q=W/1024;IN=''
 F=lambda c:np.array(c[::-1],np.float32)                                        # colours are written as R,G,B
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
-def rd(p):
-    """a picture; fast ones were drawn at several moments (name_1.png, name_2.png ...), their average is motion blur"""
-    a=cv2.imread(p,-1);j=1;L=[a]
+def between(a,b,n=5):
+    """pictures between two moments: every part is moved along the way it takes from a to b (optical flow)"""
+    al=a.shape[2]==4;g=[cv2.resize(cv2.cvtColor(q[...,:3],cv2.COLOR_BGR2GRAY)//2+(q[...,3]//2 if al else 0),(W//2,H//2),interpolation=cv2.INTER_AREA) for q in(a,b)];D=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM);f,k=[cv2.resize(cv2.GaussianBlur(D.calc(g[u],g[1-u],None),(0,0),2),(W,H))*2 for u in(0,1)];p=lambda q:np.dstack([q[...,:3].astype(np.float32)*q[...,3:]/255,q[...,3]]) if al else q.astype(np.float32);a,b=p(a),p(b);L=[]
+    for m in range(1,n+1):t=m/(n+1);L.append(cv2.remap(a,xx-t*f[...,0],yy-t*f[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)*(1-t)+cv2.remap(b,xx-(1-t)*k[...,0],yy-(1-t)*k[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)*t)
+    return L
+def merge(p):
+    """fast pictures were drawn at several moments (name.png, name_1.png, name_2.png ...); their average, with pictures in between, is motion blur -> name_m.png"""
+    if os.path.exists(p[:-4]+'_m.png'):return
+    j=1;L=[cv2.imread(p,-1)]
     while os.path.exists(p[:-4]+f'_{j}.png'):L.append(cv2.imread(p[:-4]+f'_{j}.png',-1));j+=1
-    if j==1:return a
-    if a.shape[2]==3:return (np.mean([(q/255.)**2 for q in L],0)**.5*255).astype(np.float32)
-    al=np.mean([q[...,3:].astype(np.float32) for q in L],0);c=np.mean([q[...,:3].astype(np.float32)*q[...,3:]/255 for q in L],0);return np.dstack([c/np.maximum(al/255,1e-3),al])
+    if j==1:return
+    al=L[0].shape[2]==4;s=0;n=0
+    for a,b in zip(L,L[1:]):
+        for q in[(np.dstack([a[...,:3].astype(np.float32)*a[...,3:]/255,a[...,3]]) if al else a.astype(np.float32))]+between(a,b):s=s+q;n+=1
+    q=s/n
+    if al:q=np.dstack([q[...,:3]/np.maximum(q[...,3:]/255,1e-3),q[...,3]])
+    cv2.imwrite(p[:-4]+'_m.png',np.clip(q,0,255).round().astype(np.uint8),[cv2.IMWRITE_PNG_COMPRESSION,3])
+def rd(p):m=p[:-4]+'_m.png';return cv2.imread(m if os.path.exists(m) else p,-1)
 def blur(a,s,k=4):
     b=cv2.resize(a,(W//k,H//k),interpolation=cv2.INTER_AREA);return cv2.resize(cv2.GaussianBlur(b,(0,0),s/k),(W,H),interpolation=cv2.INTER_LINEAR)
 def slide(q,dx):
@@ -74,6 +85,8 @@ def picture(n):
 def _set(p):global IN;IN=p
 if __name__=='__main__':
     IN=sys.argv[1]
+    import glob
+    with Pool(4) as p:p.map(merge,sorted(q[:-6]+'.png' for q in glob.glob(IN+'/*/*_1.png')),1)
     if sys.argv[2]=='--still':
         with Pool(4,_set,(IN,)) as p:L=p.map(picture,[int(v) for v in sys.argv[4:]])
         c=2 if len(L)>1 else 1;L=[cv2.resize(a,(W//c,H//c),interpolation=cv2.INTER_AREA) for a in L];L+=[L[0]*0]*(-len(L)%c);cv2.imwrite(sys.argv[3],np.vstack([np.hstack(L[j:j+c]) for j in range(0,len(L),c)]),[cv2.IMWRITE_JPEG_QUALITY,93]);sys.exit()
