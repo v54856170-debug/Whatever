@@ -19,7 +19,7 @@ def limb(a,C,u,v,w,rows,rng,top,end,d=4):
     if end:put(a,C,[end*w]*d,u+4+w,v,rng)
 def alice():
     im=np.asarray(Image.open(HERE+'/../trend/skins/ALICEGAMERPRO27.png').convert('RGBA')).astype(float);a=im.copy();a[16:]=0;rng=np.random.default_rng(4)
-    C=dict(N='#22388c',n='#182766',d='#101a45',B='#3a62d8',b='#2c4db4',L='#86c4fa',C='#8df0ff',W='#f2f6ff',w='#cfd9ee',S='#c6cddc',s='#8b93a8',G='#9b929c',g='#6f6875',K='#1a1c34',k='#2a2d4c',T='#f3e8ea',t='#dccfd8',P='#fbfdff',p='#d5def0',Y='#e8c36a')
+    C=dict(N='#22388c',n='#182766',d='#101a45',B='#3a62d8',b='#2c4db4',L='#86c4fa',C='#8df0ff',W='#f2f6ff',w='#cfd9ee',S='#c6cddc',s='#8b93a8',G='#9b929c',g='#6f6875',K='#1a1c34',k='#2a2d4c',T='#f3e8ea',t='#dccfd8',P='#dbe4f5',p='#aebfe2',Y='#e8c36a')
     C={k:hx(v) for k,v in C.items()}
     # the coat: open at the bottom, two rows of silver buttons, frills at the neck, the jewel at the belt
     front=['BNdKKdNB','NLdKKdLN','NBdKKdBN','NNBddBNN','NNBddBNN','NNSddSNN','NNNddNNN','NNSddSNN','nNNddNNn','BBLCCLBB','nNBWWBNn','nnBwwBnn']

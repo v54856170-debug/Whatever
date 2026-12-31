@@ -170,6 +170,6 @@ CAMS={'A':dict(loc=(.4,-22.6,16.4),f=575,pitch=13.5),'B':dict(loc=(0,-81.5,13.7)
 def camera(shot):c=CAMS[shot];co.location=c['loc'];co.rotation_euler=(D(90+c['pitch']),0,0);cam.lens=c['f']/1024*36;cam.shift_y=c.get('shift',0)/1024
 def lights(shot,o=0.):
     """o: how far the doors are open (0..1)"""
-    if shot=='A':light('SUN',(.35,.85,-.62),2.0,(.93,.96,1),ang=.9);light('SUN',(-.9,-.35,-.25),2.2,(.45,.75,1),ang=.5);light('SUN',(.9,-.45,-.2),1.8,(.42,.70,1),ang=.5);bg.inputs[0].default_value=(.50,.66,1,1);bg.inputs[1].default_value=.52
+    if shot=='A':light('SUN',(.35,.85,-.62),1.65,(.93,.96,1),ang=.9);light('SUN',(-.9,-.35,-.25),2.2,(.45,.75,1),ang=.5);light('SUN',(.9,-.45,-.2),1.8,(.42,.70,1),ang=.5);bg.inputs[0].default_value=(.50,.66,1,1);bg.inputs[1].default_value=.52
     else:light('SUN',(.30,.80,-.70),1.5,(.86,.93,1),ang=.8);S['door']=light('SUN',(-.05,-.9,-.42),.6,(.70,.92,1),ang=.7);light('SUN',(-.85,.1,-.35),.6,(.45,.70,1),ang=.8);bg.inputs[0].default_value=(.42,.60,1,1);bg.inputs[1].default_value=.55
 S={}

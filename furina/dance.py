@@ -61,7 +61,7 @@ UP_T=[-.45,.35,1,2,3,4,6,8,10.4,11.4];UP_V=[.02,.0,.12,.42,.66,.80,.90,.95,1.,.9
 def poseA(f):
     k=last(f);u=f-HITS[k][0];up=curve(u,UP_T,UP_V);nxt=HITS[min(k+1,len(HITS)-1)][1];g=1 if nxt=='l' else -1                           # g: the next arm that reaches
     tw=curve(u,[-.4,.9,2.0,4.5,8,11.2,12],[-34,-26,0,20,33,38,36])*g                                                                  # at first still the twist of the last one
-    o=dict(hip=(-.5*g*curve(u,[1,6,12],[0,1,1]),0,10.7+1.4*up),sq=.91+.10*up,torso=(10-3*up,-5*g*curve(u,[-.4,1,3,8,12],[-1,-.6,0,.8,1]),-tw),head=(-2+10*(1-up),(5 if g>0 else -1.5)*curve(u,[0,3,8],[0,.4,1]),tw*.86),stretch=1.,root=(0,0),air=0.)
+    o=dict(hip=(-.3*g*curve(u,[1,6,12],[0,1,1]),0,10.7+1.4*up),sq=.91+.10*up,torso=(10-3*up,-2.4*g*curve(u,[-.4,1,3,8,12],[-1,-.6,0,.8,1]),-tw),head=(-2+10*(1-up),(4 if g>0 else -1.5)*curve(u,[0,3,8],[0,.4,1]),tw*.86),stretch=1.,root=(0,0),air=0.)
     for n in 'lr':
         T=[h[0] for h in HITS if h[1]==n];a=min(T,key=lambda q:abs(f-q-(.0 if f<q else -1.)) if -12.4<f-q<12.4 else 99);v=f-a
         if v>12.4 or v<-12.4:v=6.
