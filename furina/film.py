@@ -15,9 +15,12 @@ def rd(p):
     al=np.mean([q[...,3:].astype(np.float32) for q in L],0);c=np.mean([q[...,:3].astype(np.float32)*q[...,3:]/255 for q in L],0);return np.dstack([c/np.maximum(al/255,1e-3),al])
 def blur(a,s,k=4):
     b=cv2.resize(a,(W//k,H//k),interpolation=cv2.INTER_AREA);return cv2.resize(cv2.GaussianBlur(b,(0,0),s/k),(W,H),interpolation=cv2.INTER_LINEAR)
-def over(d,p,tint=None,dim=1.):
+def slide(q,dx):
+    """layer moved sideways"""
+    return cv2.warpAffine(q,np.array([[1,0,dx],[0,1,0]],np.float32),(W,H)) if dx else q
+def over(d,p,tint=None,dim=1.,dx=0):
     """layer with see-through background on d"""
-    q=rd(p).astype(np.float32);a=q[...,3:]/255;c=q[...,:3]*dim
+    q=slide(rd(p),dx).astype(np.float32);a=q[...,3:]/255;c=q[...,:3]*dim
     if tint is not None:c=c*(1-tint[1])+F(tint[0])*tint[1]
     return d*(1-a)+c*a,a
 # ---------- the star wall; drift measured in the clip: how far the middle has sunk and half the width, in its pixels
@@ -49,11 +52,12 @@ VIG=np.clip(1.06-.30*(((xx/W-.5)*1.05)**2+((yy/H-.5)*.95)**2)*2.2,0,1)[...,None]
 ORDER=['minimummin9497','octoxxxy','lumpain','starsee36']                      # in every round one more friend dances behind Alice
 def close(i,r,t):
     f=i/60*24;d,(cx,cy)=wall(f);L=IN+'/%s/%04d.png';back=blur(d,30);sh=0
-    for w in('lumpain','starsee36','minimummin9497','octoxxxy'):
+    k=ramp(f,13,34);b=((shaft(1.02,.80,.035,.070)+.55*shaft(.93,.72,.012,.026)+.35*shaft(1.10,.93,.02,.05))*k)[...,None]*F((96,190,214))*.62;d=d+b*.7
+    for w,dx in(('lumpain',-70),('starsee36',135),('minimummin9497',-30),('octoxxxy',-10)):
         if ORDER.index(w)<=r:
-            p=L%(w,i);q=rd(p);a=blur(np.roll(q[...,3].astype(np.float32)/255,(26,18),(0,1)),16)[...,None];d=d*(1-.42*a);far=w in('lumpain','starsee36');d,_=over(d,p,((74,132,184),.26 if far else .16),.80 if far else .90)
+            p=L%(w,i);q=slide(rd(p),dx);a=blur(np.roll(q[...,3].astype(np.float32)/255,(26,18),(0,1)),16)[...,None];d=d*(1-.42*a);far=w in('lumpain','starsee36');d,_=over(d,p,((74,132,184),.15 if far else .10),.86 if far else .93,dx)
     q=rd(L%('A',i));a=blur(np.roll(q[...,3].astype(np.float32)/255,(30,24),(0,1)),24)[...,None];d=d*(1-.38*a);n,a=over(d,L%('A',i));rim=np.clip(blur(1-a[...,0],11)[...,None],0,1)*a;d=n+rim*np.clip(back*1.5,0,235)*.55
-    k=ramp(f,13,34);b=shaft(1.02,.80,.035,.070)+.55*shaft(.93,.72,.012,.026)+.35*shaft(1.10,.93,.02,.05);d=d+(b*k)[...,None]*F((96,190,214))*.62
+    d=d+b*.35
     d=motes(d,t);d=glow(d,168,.40,14);return curve(d*VIG,(5,13,25),1.13,.98)
 _door=None
 def hall(i,r,t):
