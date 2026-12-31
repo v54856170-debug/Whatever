@@ -60,13 +60,19 @@ def close(i,r,t):
     k=ramp(f,13,34);b=((shaft(1.02,.80,.035,.070)+.55*shaft(.93,.72,.012,.026)+.35*shaft(1.10,.93,.02,.05))*k)[...,None]*F((96,190,214))*.62;d=d+b*.7
     q=rd(L%('A',i));a=blur(np.roll(q[...,3].astype(np.float32)/255,(30,24),(0,1)),24)[...,None];d=d*(1-.38*a);n,a=over(d,L%('A',i));rim=np.clip(blur(1-a[...,0],11)[...,None],0,1)*a;d=n+rim*np.clip(back*1.5,0,235)*.55
     d=d+b*.35
-    d=motes(d,t);d=glow(d,168,.40,14);return curve(d*VIG,(5,13,25),1.13,.98)
+    d=motes(d,t);d=glow(d,168,.40,14);return tone(curve(d*VIG,(5,13,25),1.13,.98),CLEAR,1.)
 _door=None
+# colours of the clip: what our brightness (first row) has to become, for red, green and blue; the hall in the clip lies in a pale blue haze
+HAZE=[([0,13,30,52,130,181,255],[24,34,54,80,168,210,255]),([0,34,55,75,101,205,252],[46,68,88,106,124,220,254]),([0,60,95,125,155,186,245],[66,100,124,150,170,212,255])]
+CLEAR=[([0,18,54,148,255],[5,20,56,156,255]),([0,36,92,179,255],[7,38,94,196,255]),([0,54,118,192,250],[5,56,124,204,255])]
+def tone(d,T,k):
+    L=np.arange(256,dtype=np.float32);t=[L*(1-k)+np.interp(L,*c).astype(np.float32)*k for c in T[::-1]];d=np.clip(d,0,255);return np.stack([np.interp(d[...,c],L,t[c]) for c in range(3)],-1).astype(np.float32)
 def hall(i,r,t):
     f=i/60*24;d=rd(IN+'/B/%04d.png'%i)[...,:3].astype(np.float32);k=ramp(f,3,34);g=np.exp(-(((xx/W-.495)/.30)**2+((yy/H-.36)/.52)**2))
+    d=d*(1-.26*k*np.exp(-((xx/W-.50)/.17)**4-((yy/H-.84)/.13)**4))[...,None]                       # the floor in front of the gate stays blue
     d=d*F((.90,1.0,.98));d=d*np.clip(d/255,.0,1)**.10;air=(.05+(.03+.09*k)*g)[...,None];d=d*(1-air)+(F((92,166,214))*(1-k*g[...,None])+F((188,240,255))*k*g[...,None])*air
     b=(shaft(.36,.10,.03,.10)+.8*shaft(.44,.34,.02,.07)+.8*shaft(.56,.66,.02,.07)+shaft(.63,.86,.03,.09))*k;d=d+b[...,None]*F((110,190,220))*.10
-    d=motes(d,t,.9);d=glow(d,196,.30+.12*k,16);return curve(d*VIG,(5,15,28),1.16,1.0)
+    d=motes(d,t,.9);d=glow(d,196,.30+.12*k,16);return tone(curve(d*VIG,(5,15,28),1.16,1.0),HAZE,.85)
 BAR=[272,230,192,162,140,122,106,92,80,69,60,52,45,38,32,27,23,19,16,12,10,7,5,4,2,1,0]
 def picture(n):
     s,i,r=DA.where(n);d=(close if s=='A' else hall)(i,r,n/60)

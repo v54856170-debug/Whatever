@@ -9,7 +9,7 @@ def where(i):
     for r in range(7,-1,-1):
         for s,L in(('B',B0),('A',A0)):
             f=round(L[r]/K*FPS)
-            if i>=f:return s,i-f,r
+            if i>=f:return s,(i-f+2 if (s,r)==('A',0) else max(0,i-f-1)),r         # the clip begins one of its pictures late; and a pose is reached in the middle of the time its picture is shown
 smooth=lambda q:q*q*(3-2*q)
 def through(X,Y,t):
     """a smooth line exactly through the measured values that never swings past them (monotone cubic)"""
