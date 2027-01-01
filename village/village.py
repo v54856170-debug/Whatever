@@ -59,7 +59,7 @@ def thing(F,n,at,p,yaw=0.,roll=0.,e=0.):
         for P,uv in L:F.add(k_,[tuple(R@np.array(q)+np.array(at)) for q in P],uv)
 def sword(p=1.06):
     """the origin is where the hand holds it, the blade points to +z, its flat side looks along x"""
-    m=mat('diamond_sword',folder='items',spec=.6,rough=.25,e=.10);im=next(q.image for q in m.node_tree.nodes if q.type=='TEX_IMAGE');a=np.array(im.pixels[:]).reshape(16,16,4)[::-1][...,3]>.4;F=Faces();T=Faces();r=math.sqrt(.5)
+    m=mat('diamond_sword',folder='items',spec=.12,rough=.7,e=.10);im=next(q.image for q in m.node_tree.nodes if q.type=='TEX_IMAGE');a=np.array(im.pixels[:]).reshape(16,16,4)[::-1][...,3]>.4;F=Faces();T=Faces();r=math.sqrt(.5)
     for j,i in np.argwhere(a):
         sk=''.join(q for q,(y,x) in dict(w=(j,i-1),e=(j,i+1),u=(j-1,i),d=(j+1,i)).items() if 0<=y<16 and 0<=x<16 and a[y,x]);T.box(((i-3)*p,-p*.55,(12-j)*p),((i-2)*p,p*.55,(13-j)*p),m,{'*':(i+.1,j+.1,i+.9,j+.9)},sk)
     for k_,L in T.d.items():
