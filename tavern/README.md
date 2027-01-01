@@ -1,6 +1,6 @@
 # The dance in a Minecraft hall
 
-The same dance poses, camera and cuts as `../furina`, moved to a Minecraft place: a big hall whose gate opens to a village. The gate is as large and as far away as in the clip. She leaves in hops: always forward, and her feet stay on the floor while she holds a pose. The friends stand at the sides, turned towards her, and their heads follow her. Everybody has the face of their own skin (painted eyes, nothing added), Alice wears her usual skin. Result: `../alice-tavern.mp4` (1920x1080, 60 pictures a second, 34.25 s).
+The same dance poses, camera and cuts as `../furina`, moved to a Minecraft place: a big hall whose gate opens to a village. The gate is as large and as far away as in the clip. She leaves in real hops: between two deep drops of the dance she pushes off, flies on in an arc and lands in the next drop, and every hop is longer than the one before (`way` in `draw.py`). The friends stand at the sides, turned towards her, and their heads follow her. Everybody has the face of their own skin (painted eyes, nothing added), Alice wears her usual skin. Result: `../alice-tavern.mp4` (1920x1080, 60 pictures a second, 34.25 s).
 
 | file | what it does |
 |---|---|
