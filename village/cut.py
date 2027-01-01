@@ -27,7 +27,7 @@ if __name__=='__main__':
         with Pool(4,_set,(IN,)) as p:L=p.map(picture,[int(v) for v in sys.argv[4:]])
         c=2 if len(L)>1 else 1;L=[cv2.resize(a,(W//c,H//c),interpolation=cv2.INTER_AREA) for a in L];L+=[L[0]*0]*(-len(L)%c);cv2.imwrite(sys.argv[3],np.vstack([np.hstack(L[j:j+c]) for j in range(0,len(L),c)]),[cv2.IMWRITE_JPEG_QUALITY,93]);sys.exit()
     ff=os.environ.get('FFMPEG') or shutil.which('ffmpeg');t=ST.END/60
-    q=subprocess.Popen([ff,'-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','60','-i','-','-i',sys.argv[3],'-map','0:v','-map','1:a','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709','-af',f'atrim=0:{t:.4f},afade=t=out:st={t-.03:.4f}:d=.03','-c:a','aac','-b:a','256k','-movflags','+faststart',sys.argv[2]],stdin=subprocess.PIPE)
+    q=subprocess.Popen([ff,'-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','60','-i','-','-i',sys.argv[3],'-map','0:v','-map','1:a','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709','-af',f'atrim=0:{t:.4f},afade=t=out:st={t-.03:.4f}:d=0.03','-c:a','aac','-b:a','256k','-movflags','+faststart',sys.argv[2]],stdin=subprocess.PIPE)
     with Pool(4,_set,(IN,)) as p:
         for a in p.imap(picture,range(ST.END),4):q.stdin.write(a.tobytes())
     q.stdin.close();sys.exit(q.wait())
