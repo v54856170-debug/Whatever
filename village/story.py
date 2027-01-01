@@ -1,7 +1,7 @@
 """What happens, and when.  Only numbers, no Blender.  Time T runs in pictures of the clip (24 a second) through the whole film; strong beats of the song: 166.5, 179.3, 192.1, 205.1, 217.9, 230.6, 243.6.
-    0..46     close: Alice dances                 46..102   the village street: she hops away dancing; everybody else is just walking, mini carries a chest full of honey bottles
-    102..149  close again                         149..205  the street again: on the beat (179) she bumps into octo in the middle of a hop, and dances on as if nothing had happened; octo is spun around
-    205..243  close: she still dances.  Behind her octo comes up, draws a diamond sword (218), lifts it (231) and strikes; the film ends before the blade lands.  mini walks on with the honey
+    0..46     close: Alice comes hopping down the street towards us, the camera goes along in front of her                 46..102   the village street: she hops away dancing; everybody else is just walking, mini carries a chest full of honey bottles
+    102..149  close again, the same way                         149..205  the street again: on the beat (179) she bumps into octo in the middle of a hop, and dances on as if nothing had happened; octo is spun around
+    205..243  close: she still dances along.  Behind her octo comes up, draws a diamond sword (218), lifts it (231) and strikes; the film ends before the blade lands.  mini walks on with the honey
 The dance is the one of ../furina/dance.py (unchanged).  Ground is at z=0 on the path; +y is away from us."""
 import sys,os,math,numpy as np;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.realpath(HERE+'/../furina'));import dance as DA
 END=608;LAST=512                                                                # pictures of the film (60 a second): length, first one of the last close shot
@@ -25,6 +25,16 @@ def dance(f):
     P={k:(v.copy() if hasattr(v,'copy') else v) for k,v in DA.pose('B',f*2.5).items()};P['root'],up,u=way(f);k=min(range(6),key=lambda k:abs(LOW[k]-f));w=max(0,1-abs(f-LOW[k])/1.9);w=w*w*(3-2*w)
     s=float(P['sq']);P['sq']=(1-w)*(s+(.055*math.exp(-((u-.10)/.11)**2)+.05*math.exp(-((u-.95)/.10)**2) if u>=0 else 0))+w*min(s,.77);P['hip'][2]=(1-w)*min(P['hip'][2],14.2)+w*min(P['hip'][2],9.4)
     h=P['hip'][2];lo=min(max(q[2],h-13.75+.5*max(0,abs(q[0])-3)) for q in(P['fl'],P['fr']));P['air']=up-1.15*float(P['sq'])*max(0,lo)*float(np.interp(f,(28.5,30.5,38.,39.5),(1,0,0,1)));return P
+RUN=1.6                                                                         # how fast she comes down the street in the close shots (units per picture of the clip)
+def ahead(T):
+    """close shots: she hops towards us and the camera goes back in front of her; how far she still is from the end of her way"""
+    for a,b in((0,45.8),(102,148.6),(204.8,243.2)):
+        if a-.01<=T<=b+.3:return RUN*(b-T)
+    return 0.
+def close(i,late=0.):
+    """the dance of the close shots (i: 60 a second) as real hops: a push towards us after every landing, higher up, deeper down, and a little from side to side"""
+    P=DA.pose('A',i,late);p=(i-60*late-1.5)/30;q=p%1;P=dict(P);u=math.sqrt(math.sin(math.pi*q)**2+.012)-.06
+    P['root']=np.array(P['root'],float)+np.array([1.2*math.sin(math.pi*p+.4),-1.9*math.sin(2*math.pi*q-.25)]);P['air']=float(P.get('air',0.))+2.3*u-1.7;t=np.array(P['torso'],float);t[1]+=3.5*math.cos(math.pi*p+.4);P['torso']=t;return P
 def alice(f,T):
     """the dance goes on all the time; the bump only knocks her a little to the side for a moment"""
     P=dance(f)
@@ -48,7 +58,7 @@ def walk(s,L,yaw,arms=1.,lean=2.5,air=0.,lift=2.4,a=1.):
     F,h,c=steps(s,L,a,lift);sw=lambda g:np.array(((.14,.42*g*arms,-1),(.06,.42*g*arms+.25,-1)));return dict(hip=(0,0,h),sq=1.,torso=(lean,1.2*math.sin(2*math.pi*s/L)*a,4*c),head=(1,0,-3*c),la=sw(-c),ra=sw(c),fl=(-2.1,*F[0]),fr=(2.1,*F[1]),air=air,root=(0,0),**CON)
 def mini(T):
     """carries the chest with both hands in front and keeps on walking down the street towards us; -> pose, place, direction"""
-    v=.89;y=175.-v*T if T<204.8 else 80.-v*(T-205);x=-33.-.008*T if T<204.8 else -37.+.05*(T-205);s=v*T;F,h,c=steps(s,21.,1.,2.0);b=math.sin(2*math.pi*s/21.)
+    v=.89 if T<204.8 else 1.25;y=115.-v*T if T<45.9 else 193.-v*T if 101.9<T<148.7 else 175.-v*T if T<204.8 else 112.-v*(T-205);x=-41. if T<45.9 else -33.-.008*T if T<204.8 else -38.;s=v*T;F,h,c=steps(s,21.,1.,2.0);b=math.sin(2*math.pi*s/21.)
     return dict(hip=(.35*b,-.5,h-.1),sq=1+.008*math.sin(4*math.pi*s/21.),torso=(-5,1.8*b,2.5*c),head=(3+1.2*math.sin(T*.11),-1.*b,-2*c+9+5*math.sin(T*.05)),la=((.10,.12,-1),(-.10,.95,-.42)),ra=((.10,.12,-1),(-.10,.95,-.42)),fl=(-2.3,*F[0]),fr=(2.3,*F[1]),air=0.,root=(0,0),**CON),np.array([x,y]),7.
 def lumpain(T):v=1.02;return walk(v*T,26.,180.,.9,2.,1.25),np.array([51.,8.+v*(T-46)]),180.
 def starsee(T):
@@ -62,7 +72,7 @@ OB=dict(x={179.3:25.5,181:29,184:32.5,187:33.5,205:33.5},y={179.3:40.,181:39.5,1
     ra={179.3:((.14,-.2,-1),(.06,.1,-1)),180.6:((.7,-.6,-.2),(.5,-.2,.5)),183:((1,-.2,.2),(.8,.2,.6)),186:((.7,.1,-.6),(.5,.4,-.5)),190:((.3,0,-1),(.2,.25,-1)),205:((.26,-.05,-1),(.2,.2,-1))},
     fl={179.3:(-2.1,3,0),181:(-2.6,0,2.4),183:(-3.4,-2.5,0),186:(-3.2,-1,1.6),188:(-2.6,.4,0),205:(-2.6,.4,0)},fr={179.3:(2.1,-3,0),181:(2.6,-3,0),183:(3.2,2,2.6),185.5:(3.6,2.6,0),189:(2.8,1,1.2),191:(2.6,-.2,0),205:(2.6,-.2,0)},hip={179.3:(0,0,11.6),181:(.4,0,11.9),183.5:(0,0,10.4),186:(0,0,11.),190:(0,0,11.7),205:(0,0,11.7)})
 OC={205:(31.,64.),214.5:(25.5,45.),218:(24.5,41.5),229:(23.5,38.),238.5:(23.5,38.),243.5:(18.5,26.),260:(17.,24.)}
-OYAW={205:-20,214:-26,218:-31,230.6:-35,238:-36,243.5:-38,260:-38};LOOK={205:-22,214:-28,218:-32,260:-36}
+OYAW={205:-10,214:-13,218:-16,230.6:-20,238:-23,243.5:-36,260:-36};LOOK={205:-22,214:-28,218:-32,260:-36}
 OL=dict(torso={213.5:(0,0,4),216:(3,0,16),218:(5,0,-10),221:(3,0,-6),226:(-2,0,6),230.6:(-12,0,14),236:(-15,0,18),239:(-16,0,18),243.5:(20,0,-16),260:(26,0,-20)},
     head={205:(6,0),216:(3,0),222:(5,0),230.6:(10,0),239:(10,0),243.5:(-6,0),260:(-6,0)},
     la={205.1:((.2,.1,-1),(.1,.3,-1)),206.3:((.7,.1,-.7),(.5,.3,-.6)),209:((.3,0,-1),(.2,.25,-1)),212:((.16,0,-1),(.1,.2,-1)),214.6:((.25,-.75,-.75),(-.15,-.65,-.85)),218:((.22,.55,-.85),(.05,1,.12)),222:((.22,.48,-.88),(.05,1,.02)),226:((.3,.75,.2),(.1,.5,.85)),230.6:((.24,.0,1),(.05,-.45,.95)),236:((.24,-.1,1),(.05,-.58,.88)),239:((.24,-.14,1),(.05,-.62,.84)),241.5:((.15,.55,.9),(0,.35,1)),243.5:((.08,.95,.35),(0,1,.22)),260:((.05,.8,-.6),(0,1,-.4))},
@@ -74,8 +84,8 @@ def octo(T):
     if T<BUMP:return walk(V*T,26.,0.),np.array([OX_,40.+V*(BUMP-T)]),0.,(0.,0.)
     if T<204.8:
         k=lambda n:keys(OB[n],T);w=ease((T-BUMP)/1.);W=walk(V*T,26.,0.);P={n:np.asarray(W[n],float)*(1-w)+k(n).reshape(np.shape(W[n]))*w for n in('torso','head','la','ra','fl','fr','hip')};return {**W,**P,'sq':1.},np.array([k('x')[0],k('y')[0]]),float(k('yaw')[0]),(0.,0.)
-    X=keys(OC,T);yaw=keys(OYAW,T)[0];k=lambda n:keys(OL[n],T);R=np.array([keys(OC,t) for t in np.linspace(205,min(T,216),40)]);s=float(np.linalg.norm(np.diff(R,axis=0),axis=1).sum());w=ease((T-212.)/3.);W=walk(s,31.,0.,1.1,9.,0.,3.0,ease((217-T)/3.))         # he comes with long, angry steps
-    hd=np.r_[k('head')[:2],0.];P={n:np.asarray(W[n],float)*(1-w)+(hd if n=='head' else k(n).reshape(np.shape(W[n])))*w for n in('torso','head','la','ra','fl','fr','hip')};P['head'][2]=keys(LOOK,T)[0]-yaw-P['torso'][2];return {**W,**P,'sq':1.},X,yaw,(keys(BLADE,T)[0],ease((T-214.2)/1.6))
+    G=lambda t:keys(OC,t)+np.array([0,ahead(t)]);X=G(T);yaw=keys(OYAW,T)[0];k=lambda n:keys(OL[n],T);R=np.array([G(t) for t in np.linspace(204.8,max(T,204.9),60)]);s=float(np.linalg.norm(np.diff(R,axis=0),axis=1).sum());w=ease((T-212.)/3.);l=ease((T-237.5)/2.5);W=walk(s,34.,0.,1.1,9.,0.,3.0)         # he comes after her with long, angry steps, sword raised, until he strikes
+    hd=np.r_[k('head')[:2],0.];P={n:np.asarray(W[n],float)*(1-g)+(hd if n=='head' else k(n).reshape(np.shape(W[n])))*g for n,g in dict(torso=w*.85+.15*l,head=w,la=w,ra=w,fl=l,fr=l,hip=l).items()};P['head'][2]=keys(LOOK,T)[0]-yaw-P['torso'][2];return {**W,**P,'sq':1.},X,yaw,(keys(BLADE,T)[0],ease((T-214.2)/1.6))
 def golem(T):return(-34.,395-.42*T),T*.42                                       # walks slowly towards us, far away
 def villagers(T):
     """place, direction, way: the farmer stays at his wheat, the others walk about"""

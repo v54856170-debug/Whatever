@@ -13,7 +13,7 @@ def day():light('SUN',SUNDIR,3.5,(1,.94,.84),ang=.018);bg.inputs[0].default_valu
 def alice(out,pics,W,H,sp):
     """the same daylight as in the village, a little softer"""
     O=player('ali');camera('A');wd.cycles.sampling_method='NONE';light('SUN',SUNDIR,2.4,(1,.94,.84),ang=.10);light('SUN',(.8,.5,-.2),.8,(.80,.90,1),ang=.8);light('SUN',(.75,-.55,-.35),1.3,(1,.90,.72),ang=.3);bg.inputs[0].default_value=(.74,.84,1,1);bg.inputs[1].default_value=.72
-    RR.go(out,pics,W,H,sp,lambda i:put(O,DA.pose('A',i),'ali',False,big=DA.BIG['A']),RR.fast('A'))
+    RR.go(out,pics,W,H,sp,lambda i:put(O,ST.close(i),'ali',False,big=DA.BIG['A']),fast_a())
 class Cast:
     def __init__(s):s.P={n:player(n) for n in('ali','octoxxxy','minimummin9497','lumpain','starsee36')};s.chest=chest();s.sword=sword();s.g=iron_golem();s.v=[villager('farmer'),villager('librarian'),villager('shepherd')]
     def moving(s):
@@ -59,9 +59,12 @@ def shots(out,pics,W,H,sp,close):
     r.film_transparent=False;village();sky();day();quick();C=Cast()
     def each(n):
         a=int(min(n,ST.END-1));s,i,T=ST.where(a);q=n-a;f=(i+q)*.4;T=T+q*.4;s='A' if close else s
-        if s=='A':camera('A')
+        if s=='A':camera('A');co.location.y+=ST.ahead(T)
         else:view((0,-81.5,13.7),f=913,shift=84)
         if os.environ.get('WHOLE') or close:C.show(s,f,T);return
+        if s=='A':
+            with open(f'{out}/{a:04d}.box','w') as h:h.write('0 0 1 1')                    # the camera moves: the whole picture
+            C.show(s,f,T);return
         if a not in BX:
             T0=a*.4;C.show(s,(i+.62)*.4,T0+.62*.4);b=box(C);C.show(s,i*.4,T0);e=box(C);BX[a]=(min(b[0],e[0]),min(b[1],e[1]),max(b[2],e[2]),max(b[3],e[3]))
             with open(f'{out}/{a:04d}.box','w') as h:h.write(' '.join('%.5f'%v for v in BX[a]))
@@ -78,6 +81,14 @@ def shots(out,pics,W,H,sp,close):
         return o
     FB={} if close or os.environ.get('NOFAST') else {i:v for i,v in fast_b().items()}
     RR.go(out,pics,W,H,sp,each,quickest())
+def fast_a():
+    p=DA.pose;ON=[]
+    def d(s,i,late=0.):
+        if ON:return p(s,i,late)
+        ON.append(1)
+        try:return ST.close(i,late)
+        finally:ON.clear()
+    DA.pose=d;o=RR.fast('A');DA.pose=p;return o
 def fast_b():
     p=DA.pose;ON=[0]
     def d(s,i,late=0.):
